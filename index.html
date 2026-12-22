@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ダレモレ 情報漏えいを防げ</title>
+<title>ダレダロウ 情報漏えいを防げ</title>
 <meta name="claude:search" content="3Dオフィスを歩き回り、情報漏えいを防ぐアクションゲーム。1人用の推理モードと、攻撃側・防御側に分かれるチーム対戦(CPU練習、部屋番号で最大6人)がある。フィッシングや誤送信などの事件をミニゲームで止めて証拠を集め、緊急会議で同僚にまぎれた内通者を見つける。人狼・ソーシャル推理系、セキュリティ学習ゲーム。PCとスマホ対応。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +36,7 @@ kbd { font:800 14px/1 var(--b); border:2px solid currentColor; border-radius:5px
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="オフィスの3D画面"></canvas>
+<canvas id="game" role="img" aria-label="オフィスの3D画面"></canvas>
 
 <style>
 /* タイトル:首からさげる入館証 */
@@ -54,7 +54,7 @@ kbd { font:800 14px/1 var(--b); border:2px solid currentColor; border-radius:5px
 </style>
 <section id="title" class="screen" aria-label="タイトル">
   <div class="pass"><div class="strap"></div>
-    <header><h1>ダレモレ</h1><p>誰だ、情報を漏らしているのは。</p></header>
+    <header><h1>ダレダロウ</h1><p>誰だ、情報を漏らしているのは。</p></header>
     <div class="in">
       <button class="btn" id="goPC">PCで出社する <kbd class="kh">Enter</kbd><span>キーボードとマウスで遊ぶ</span></button>
       <button class="btn" id="goTouch">スマホ・タブレットで出社する<span>画面のスティックとボタンで遊ぶ</span></button>
@@ -142,8 +142,8 @@ textarea { width:100%; border:3px solid var(--ink); border-radius:10px; padding:
 <div id="alarm" class="hidden"></div>
 <div id="hud" class="hidden">
   <div class="top"><div class="box" id="clock"><small id="ckL">定時まで</small><span id="ckN">4:00</span></div>
-    <div class="box leak" id="leakBox"><div><span id="mtL">漏えいメーター</span><span id="lkN">0%</span></div><i><b id="lkB"></b></i></div><span class="sp"></span>
-    <button class="btn" id="hNote">証拠 <span id="hEv">0</span><kbd class="kh">N</kbd></button><button class="btn hidden" id="hTalk">伝える<kbd class="kh">N</kbd></button><button class="btn" id="hPause" aria-label="一時停止">II<kbd class="kh">Esc</kbd></button></div>
+    <div class="box leak" id="leakBox"><div><span id="mtL">漏えいメーター</span><span id="lkN">0%</span></div><i role="progressbar" aria-label="漏えいメーター" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="lkBar"><b id="lkB"></b></i></div><span class="sp"></span>
+    <button class="btn" id="hNote">証拠 <span id="hEv">0</span><kbd class="kh">N</kbd></button><button class="btn hidden" id="hTalk">伝える<kbd class="kh">N</kbd></button><button class="btn" id="hWhere" aria-label="現在地と近くの事件を確認">現在地<kbd class="kh">C</kbd></button><button class="btn" id="hPause" aria-label="一時停止">II<kbd class="kh">Esc</kbd></button></div>
   <div class="side"><div><div id="incs"></div><div id="preps"></div></div><div class="mapw"><canvas id="map" width="460" height="252" aria-label="地図。押した場所へ歩く"></canvas><ul id="feed" aria-live="polite"></ul></div></div>
 </div>
 <button id="act" class="btn go hidden"></button>
@@ -176,8 +176,16 @@ textarea { width:100%; border:3px solid var(--ink); border-radius:10px; padding:
 .ans[inert],#tkBody[inert] { opacity:.5; }
 .clue { background:var(--yellow); border:3px solid var(--ink); border-radius:12px; padding:12px 16px; } .clue b { display:block; font:400 20px/1.4 var(--t); }
 .cause { font-weight:800; }
+.chain { display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; list-style:none; margin:10px 0; padding:0; }
+.chain li { flex:1 1 120px; border:3px solid var(--line); border-radius:10px; padding:7px 9px; background:#eef4f6; font-size:14px; line-height:1.35; }
+.chain li b { display:block; font-size:15px; }
+.chain li.now { border-color:var(--ink); background:var(--yellow); }
+.chain li.done { border-color:var(--green); background:#d5f0e6; }
+.chain li.stop { border-color:var(--ink); background:#d5f0e6; box-shadow:inset 0 0 0 3px var(--green); }
+.flow-note { border-inline-start:7px solid var(--blue); background:#eef4f6; border-radius:8px; padding:9px 12px; font-weight:500; }
+.flow-note b { font-weight:800; }
 </style>
-<section id="task" class="screen dim hidden" aria-label="事件を調べる"><div class="panel">
+<section id="task" class="screen dim hidden" role="dialog" aria-modal="true" aria-label="事件を調べる"><div class="panel">
   <div class="thead"><span id="tkPlace"></span><span id="tkTime"></span></div><h2 id="tkTitle"></h2><p id="tkQ"></p><div id="tkBody"></div><p id="tkMsg" role="status"></p>
   <div class="row" id="tkRow"></div></div></section>
 
@@ -202,7 +210,7 @@ input.t { min-height:48px; border:3px solid var(--ink); border-radius:10px; padd
 .rk { list-style:none; padding:0; margin:12px 0; } .rk li { display:grid; grid-template-columns:2.4em minmax(0,1fr) auto; gap:8px; padding:7px 8px; border-bottom:2px solid var(--line); } .rk li.top1 { background:#ffe28a; } .rk li.top2 { background:#e1e6ea; } .rk li.top3 { background:#f0d2ba; } .rk li.me { box-shadow:inset 6px 0 0 var(--ink); }
 .rk li.me:not(.top1):not(.top2):not(.top3) { background:var(--yellow); }
 </style>
-<section id="modal" class="screen dim hidden"><div class="panel wide" id="mdBody"></div></section>
+<section id="modal" class="screen dim hidden" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="panel wide" id="mdBody"></div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
@@ -211,7 +219,7 @@ input.t { min-height:48px; border:3px solid var(--ink); border-radius:10px; padd
 // ======================================================================
 
 /* =====================================================================
-   ダレモレ 〜情報漏えいを防げ〜
+   ダレダロウ 〜情報漏えいを防げ〜
    ・新社会人AIクエスト(アイクエ)と同じ作り:1つのHTML + Three.js r128 + GASのランキング
    ・キャラのモデル・文字テクスチャ・効果音のしくみは アイクエ のものをそのまま使用
    ・上から順に:データ → 音 → 3D → 地図と道さがし → 同僚の動き → 事件 → 会議 → 画面
@@ -640,6 +648,43 @@ const TASKS = {
 };
 const CAUSE = { o: '外からの攻撃', m: '社員のうっかり', i: '内部の人が、わざと' };
 
+// 事件ごとの「漏れるまでの流れ」。入口で止めるほど被害は小さく、対策がどの段階を止めるかが見えるようにする
+// stop:この事件の対処が止める段階(0=入口、1=権限・拡大、2=持ち出し・被害)
+const FLOW = {
+  phish: { steps: ['にせメールを開く', 'パスワードを入力する', 'なりすまして持ち出す'], counter: '送信元確認・リンクを押さない・すぐ報告', stop: 0 },
+  mfa: { steps: ['パスワードが知られる', '承認通知を根負けさせる', '本人としてログインする'], counter: '承認を拒否・パスワード変更・多要素認証', stop: 1 },
+  bcc: { steps: ['宛先と添付を間違える', '名簿が全員に届く', '転送されて広がる'], counter: '配信システム/BCC・送信前の宛先と添付確認', stop: 0 },
+  tail: { steps: ['社員証なしで近づく', '共連れで中に入る', '端末や書類に触れる'], counter: '受付で確認・入館証・同行案内', stop: 0 },
+  usb: { steps: ['USBを拾わせる', 'PCに挿して感染する', '社内へ広がり持ち出す'], counter: '挿さずに届ける・USB制限', stop: 0 },
+  board: { steps: ['秘密を書いたまま残す', '社外の人が読む', '写真やメモで持ち出す'], counter: '記録して消す・退室前チェック', stop: 1 },
+  cloud: { steps: ['共有範囲が広すぎる', 'リンクが転送される', 'だれでも顧客データを見る'], counter: '最小権限・多要素認証・アクセスログ', stop: 1 },
+  leaver: { steps: ['退職者のIDが残る', '裏口として使われる', '顧客データを持ち出す'], counter: 'アカウント停止・返却確認・共有パスワード変更', stop: 1 },
+  patch: { steps: ['VPN機器に弱点がある', '外から社内へ入る', 'サーバーへ広がる'], counter: '更新を後回しにしない・不要機器を外す', stop: 0 },
+  ransom: { steps: ['弱点やメールから入る', '社内を移動して広がる', '暗号化して脅す'], counter: '切り離し・報告・切り離したバックアップ', stop: 2 },
+  bec: { steps: ['取引先になりすます', '振込先を変えさせる', 'お金を送らせる'], counter: '知っている番号へ電話確認', stop: 1 },
+  pass: { steps: ['別サイトで漏れる', '同じパスワードを試される', '本人として入られる'], counter: '長く使い回さない・管理ツール・多要素認証', stop: 0 },
+  sticky: { steps: ['パスワードが見える', 'だれかに覚えられる', '本人として入られる'], counter: 'はがす+変更・パスワード管理ツール', stop: 1 },
+  photo: { steps: ['背景に秘密が写る', 'SNSで拡大して読まれる', '社員証や画面が悪用される'], counter: '投稿前に背景確認', stop: 1 },
+  support: { steps: ['にせ警告で不安にさせる', '電話や遠隔操作へ誘う', 'お金や情報を取られる'], counter: '電話せず閉じる・担当者へ報告', stop: 0 },
+  lock: { steps: ['画面を開いたまま離れる', '他人が操作できる', 'データを送る・見る'], counter: 'Windows+Lで画面ロック', stop: 0 },
+  ai: { steps: ['秘密を外部AIへ貼る', '外部に保存・共有される', '個人情報や未発表情報が漏れる'], counter: '認めたAIだけ・秘密を入れない', stop: 0 },
+  shred: { steps: ['秘密の紙をそのまま捨てる', 'ゴミから集められる', '名簿や設計が復元される'], counter: 'シュレッダー・分別', stop: 1 },
+  hdd: { steps: ['削除だけで捨てる', 'データを復元される', '顧客データが渡る'], counter: '専用消去/破壊・記録を残す', stop: 1 },
+};
+const STAGE_NAMES = ['入口', '権限・拡大', '持ち出し・被害'];
+// 段階が進むまでの秒数。移動と読む時間を考えて、入口15秒・拡大40秒まで緩めてある
+const STAGE_AT = [15, 40];
+const stageOf = inc => (inc.em ? 2 : inc.open < STAGE_AT[0] ? 0 : inc.open < STAGE_AT[1] ? 1 : 2);
+const stageNext = inc => (inc.em || inc.open >= STAGE_AT[1] ? 0 : Math.ceil((inc.open < STAGE_AT[0] ? STAGE_AT[0] : STAGE_AT[1]) - inc.open));
+const chainHTML = (task, nowStage, stopped = false) => {
+  const f = FLOW[task];
+  if (!f) return '';
+  return `<ol class="chain" aria-label="漏れるまでの流れ。いまは${STAGE_NAMES[nowStage]}の段階">${f.steps
+    .map((x, i) => `<li class="${stopped && i === f.stop ? 'stop' : i < nowStage ? 'done' : i === nowStage ? 'now' : ''}"${i === nowStage ? ' aria-current="step"' : ''}><b>${i + 1}. ${STAGE_NAMES[i]}</b>${esc(x)}${stopped && i === f.stop ? '<br><b>対策が効く所</b>' : ''}</li>`)
+    .join('')}</ol><p class="flow-note"><b>止める対策:</b>${esc(f.counter)}。入口に近いほど、被害も調べ直しも小さくなる。</p>`;
+};
+
+
 // ---------------- 地図 ----------------
 const ZONES = [
   { id: 'gate', name: '受付', x0: -22, x1: -11, z0: -11.5, z1: -2.5, c: '#f3d9a4' },
@@ -773,7 +818,7 @@ const sfx = {
   },
 };
 
-// ---------------- BGM(ダレモレ専用。スパイ映画っぽいジャズを、プログラムで演奏する) ----------------
+// ---------------- BGM(ダレダロウ専用。スパイ映画っぽいジャズを、プログラムで演奏する) ----------------
 // bpm:速さ / div:1拍をいくつに分けるか(3=はねるリズム、4=まっすぐ) / chords:1小節ごとの和音
 // parts:楽器ごとの楽譜。seq は「音の名前/長さ」(. は休み)、pat は1小節の刻み(x で鳴らす)
 const SONGS = {
@@ -1710,7 +1755,7 @@ function spawn(st, task, cause, by) {
   } else {
     tone(880, 660, 0.14, 'square', 0.09);
     tone(880, 660, 0.14, 'square', 0.09, 0.2);
-    toast(`${Z[st.zone].name}:${TASKS[task].title}`);
+    toast(`${Z[st.zone].name}:${TASKS[task].title}\n入口の段階。早いほど止めやすい`);
   }
   drawIncs();
   return inc;
@@ -1903,12 +1948,22 @@ function step(dt) {
   }
   if (G.ransom.length && G.t > G.ransom[0] * L().dur) {
     const s = STATIONS.find(x => x.tasks.includes('ransom'));
-    G.ransom.shift();
-    if (!G.incs.some(i => i.st === s)) spawn(s, 'ransom', 'o', null);
+    if (!G.incs.some(i => i.st === s)) {
+      G.ransom.shift();
+      spawn(s, 'ransom', 'o', null);
+    } // 場所が埋まっていたら、空くまで待つ(消えない)
   }
   for (const i of G.incs.slice()) {
     i.open += dt;
-    if (i.open > 6) addLeak(L().rate * dt * (i.em ? 1.4 : 1));
+    const stg = stageOf(i);
+    if (stg > (i.stage || 0)) {
+      i.stage = stg;
+      toast(`${Z[i.st.zone].name}:${TASKS[i.task].title}\n${STAGE_NAMES[stg]}の段階に進んだ。漏れ方が速くなる`, 'bad');
+      tone(520, 330, 0.18, 'square', 0.1);
+      drawIncs();
+    }
+    if (i.open > 6)
+      addLeak(L().rate * dt * (i.em ? 1.4 : [0.55, 1, 1.7][stg]) * ((G.shield || {})[i.cause] > G.t ? 0.45 : 1));
     if (i.em && i.open >= i.limit) {
       addLeak(18);
       i.failed = true;
@@ -2064,10 +2119,24 @@ function hud() {
     $('clock').classList.toggle('hurry', left < 30);
     $('lkN').textContent = Math.floor(G.leak) + '%';
     $('lkB').style.width = G.leak + '%';
+    $('lkBar').setAttribute('aria-valuenow', Math.floor(G.leak));
     if (left < 10) tone(900, 900, 0.05, 'square', 0.06);
+    if (G.incs.length && !G.net)
+      for (const i of G.incs)
+        if (i.el) {
+          const main = i.el.querySelector('.inc-main');
+          if (main) main.innerHTML = `<b>${Z[i.st.zone].name}</b>${TASKS[i.task].title}<br><small>${STAGE_NAMES[stageOf(i)]}の段階${stageNext(i) ? `・次まで${stageNext(i)}秒` : ''}</small>`;
+        }
     music();
   }
   for (const i of G.incs) if (i.el) arrow(i);
+  if (!G.net) {
+    const sh = Object.entries(G.shield || {})
+      .filter(([, t]) => t > G.t)
+      .map(([c, t]) => `<span>対策を周知中:${CAUSE[c]}の漏れがゆっくり(${Math.ceil(t - G.t)}秒)</span>`)
+      .join('');
+    if ($('preps').innerHTML !== sh) $('preps').innerHTML = sh;
+  }
   $('alarm').classList.toggle('hidden', !(G.mode === 'play' && G.incs.some(i => i.em)));
   if (G.mode === 'task' && cur) $('tkTime').textContent = `定時まで ${mmss(left)} / 漏えい ${Math.floor(G.leak)}%`;
   if (G.mode === 'play') {
@@ -2080,6 +2149,26 @@ function hud() {
     }
   }
 }
+function announceWhere() {
+  if (G.mode !== 'play') return;
+  const zone = Z[G.zone] ? Z[G.zone].name : '廊下';
+  let text = `現在地は${zone}。`;
+  if (G.net) {
+    const rooms = Object.entries(N.S.rooms).filter(([, r]) => r.st !== 'safe');
+    text += rooms.length ? `異常のある部屋は${rooms.map(([k]) => NR[k].name).join('、')}。` : '異常のある部屋は、まだ知らされていない。';
+    const a = nearest();
+    if (a) text += `近くでできることは、${a.label}、${a.sub}。`;
+  } else {
+    const incs = [...G.incs].sort((a, b) => stageOf(b) - stageOf(a) || Math.hypot(a.st.sx - G.x, a.st.sz - G.z) - Math.hypot(b.st.sx - G.x, b.st.sz - G.z));
+    text += incs.length
+      ? `事件は${incs.map(i => `${Z[i.st.zone].name}の${TASKS[i.task].title}、${STAGE_NAMES[stageOf(i)]}の段階`).join('。')}。`
+      : '起きている事件はない。';
+    const near = G.npcs.filter(p => p.zone === G.zone && canSee(p)).map(p => p.name);
+    if (near.length) text += `同じ場所にいる同僚は${near.join('、')}。`;
+  }
+  toast(text);
+  say(text);
+}
 function hudEv() {
   $('hEv').textContent = G.ev.length;
 }
@@ -2089,7 +2178,9 @@ function drawIncs() {
   for (const i of [...G.incs].sort((a, b) => b.em - a.em)) {
     const b = document.createElement('button');
     b.className = 'inc' + (i.em ? ' em' : '');
-    b.innerHTML = `${IC(i.em)}<span><b>${Z[i.st.zone].name}</b>${i.label || TASKS[i.task].title}</span><span></span>`;
+    const stage = i.net ? '' : `<br><small>${STAGE_NAMES[stageOf(i)]}の段階${stageNext(i) ? `・次まで${stageNext(i)}秒` : ''}</small>`;
+    b.innerHTML = `${IC(i.em)}<span class="inc-main"><b>${Z[i.st.zone].name}</b>${i.label || TASKS[i.task].title}${stage}</span><span></span>`;
+    b.setAttribute('aria-label', `${Z[i.st.zone].name}、${i.label || TASKS[i.task].title}${i.net ? '' : `、${STAGE_NAMES[stageOf(i)]}の段階`}。押すとそこまで歩く`);
     b.title = '押すと、そこまで自動で歩く';
     b.onclick = () => {
       if (G.mode === 'play') {
@@ -2179,14 +2270,16 @@ const bad = (why, n = 1) => {
     B.inert = true;
     const me = cur;
     setTimeout(() => {
+      if (cur !== me) return; // 次の事件に移っていたら、そちらを触らない
       B.inert = false;
-      if (cur === me && G.mode === 'task') focusTask();
+      if (G.mode === 'task') focusTask();
     }, 1800);
     return;
   }
   if (n) {
     addLeak(L().miss);
     cur.miss++;
+    G.streak = 0;
   }
   sfx.hurt();
   $('tkMsg').textContent = (why || 'それはちがう') + (n ? `(漏えい +${L().miss}%)` : '');
@@ -2202,7 +2295,7 @@ function openTask(inc) {
   $('tkTitle').textContent = T.title;
   $('tkQ').textContent = T.q;
   $('tkMsg').textContent = '';
-  B.innerHTML = '';
+  B.innerHTML = chainHTML(inc.task, stageOf(inc));
   digits = [];
   $('tkRow').innerHTML = '<button class="btn" id="tkQuit">あとにする <kbd class="kh">Esc</kbd></button>';
   $('tkQuit').onclick = closeTask;
@@ -2270,7 +2363,7 @@ const GAMES = {
       }
     };
     if (T.pic) {
-      B.innerHTML = PHOTO;
+      B.insertAdjacentHTML('beforeend', PHOTO);
       B.querySelectorAll('[data-i]').forEach(g => {
         let used = false;
         const ok = T.items[g.dataset.i][1],
@@ -2297,9 +2390,11 @@ const GAMES = {
   sort(T, B, done) {
     const q = shuffle(T.items);
     let i = 0;
-    B.innerHTML = '<div class="paperc"></div><div class="two"></div>';
+    const wrap = document.createElement('div');
+    wrap.innerHTML = '<div class="paperc"></div><div class="two"></div>';
+    B.appendChild(wrap);
     const show = () => {
-      B.firstChild.textContent = q[i][0];
+      wrap.firstChild.textContent = q[i][0];
       $('tkQ').textContent = `${T.q}(${i + 1} / ${q.length})`;
     };
     show();
@@ -2316,7 +2411,7 @@ const GAMES = {
             else show();
           } else bad(k ? 'それは見られても困らない紙' : 'それは秘密の情報。シュレッダーへ');
         },
-        B.lastChild,
+        wrap.lastChild,
         1
       )
     );
@@ -2454,11 +2549,49 @@ const PHOTO = `<svg class="pic" viewBox="0 0 640 330" role="group" aria-label="�
 <g data-i="0" role="button" tabindex="0" aria-label="社員証"><path d="M290 150l14 34 14-34" fill="none" stroke="#D55E00" stroke-width="5"/><rect x="278" y="184" width="54" height="66" rx="5" fill="#fff" stroke="#14212b" stroke-width="4"/><rect x="285" y="192" width="18" height="22" fill="#f5c9a0"/><path d="M308 198h18M308 208h18M285 224h40M285 236h28" stroke="#14212b" stroke-width="4"/><circle class="mk" cx="305" cy="216" r="44" fill="none" stroke="#D55E00" stroke-width="9"/></g>
 <g data-i="3" role="button" tabindex="0" aria-label="ケーキ"><rect x="110" y="226" width="110" height="52" rx="8" fill="#fff" stroke="#14212b" stroke-width="4"/><path d="M112 246q12 14 27 0t27 0 27 0 25 0" fill="none" stroke="#CC79A7" stroke-width="9"/><path d="M145 226v-24M165 226v-24M185 226v-24" stroke="#0072B2" stroke-width="7"/><path d="M145 196v-9M165 196v-9M185 196v-9" stroke="#D55E00" stroke-width="7" stroke-linecap="round"/></g>
 <g data-i="4" role="button" tabindex="0" aria-label="観葉植物"><path d="M392 210q-34-40-10-84 26 30 14 84M396 210q34-26 32-70-34 14-32 70" fill="#3f8f4f" stroke="#14212b" stroke-width="3"/><path d="M370 208h50l-7 54h-36z" fill="#fff" stroke="#14212b" stroke-width="4"/></g></svg>`;
+function deepDive(inc) {
+  // ログを深掘りする:確かな証拠が増えることもあるが、要確認の手がかり(外れ)が混ざることもある
+  addLeak(1.5);
+  const cul = inc.by;
+  if (!cul) return 'ログを見直したが、新しい手がかりはなかった。(漏えい +1.5%)';
+  const r = Math.random();
+  if (r < 0.55) {
+    const used = cul.used || (cul.used = []);
+    const left = Object.keys(TRAITS).filter(k => !used.includes(k));
+    let clue;
+    if (left.length) {
+      const k = pick(left);
+      used.push(k);
+      clue = { kind: 'trait', k, v: cul.traits[k], text: TRAITS[k].clue(cul.traits[k]) };
+    } else {
+      const here = G.npcs.filter(q => q.zone === inc.st.zone);
+      clue = { kind: 'log', ids: here.map(q => q.id), text: `入退室ログ:${clockAt(inc.t)} に${Z[inc.st.zone].name}にいたのは ${here.map(q => q.name).join('・')}` };
+    }
+    Object.assign(clue, { t: inc.t, zone: inc.st.zone, sure: true, deep: true });
+    G.ev.push(clue);
+    hudEv();
+    return `確かな証拠が増えた:${clue.text}(漏えい +1.5%)`;
+  }
+  if (r < 0.8) {
+    const innocent = G.npcs.filter(p => p !== cul);
+    if (innocent.length) {
+      const p = pick(innocent),
+        k = pick(Object.keys(TRAITS)),
+        clue = { kind: 'trait', k, v: p.traits[k], text: `要確認の手がかり:${TRAITS[k].clue(p.traits[k])}`, t: inc.t, zone: inc.st.zone, sure: false, deep: true };
+      G.ev.push(clue);
+      hudEv();
+      return '要確認の手がかりが見つかった。ほかの証拠と合うか、会議で確かめよう。(漏えい +1.5%)';
+    }
+  }
+  return 'ログを見直したが、新しい手がかりはなかった。(漏えい +1.5%)';
+}
 function solved(inc) {
   if (G.mode !== 'task' || cur !== inc) return;
   const T = TASKS[inc.task];
   inc.done = true;
-  inc.pts = 300 + Math.max(0, Math.round(200 * (1 - inc.open / 40))) + (inc.miss ? 0 : 100);
+  G.streak = inc.miss ? 0 : (G.streak || 0) + 1;
+  // 連続でまちがえず止めると少し得。ただし1件の上限600点は変えない(ランキングの検証と合わせる)
+  inc.pts = Math.min(600, 300 + Math.max(0, Math.round(200 * (1 - inc.open / 40))) + (inc.miss ? 0 : 100) + Math.min(5, G.streak - 1) * 20);
   G.fixPts += inc.pts;
   G.fixed++;
   closeInc(inc);
@@ -2477,11 +2610,33 @@ function solved(inc) {
   $('tkQ').textContent = T.learn;
   $('tkMsg').textContent = '';
   $('tkTime').textContent = `+${inc.pts}点(時間は止まっている)`;
+  if (inc.clue) inc.clue.sure = true;
   $('tkBody').innerHTML =
+    chainHTML(inc.task, stageOf(inc), true) +
     `<p class="cause">原因:${CAUSE[inc.cause]}${inc.cause === 'i' && T.ins ? `。${T.ins}` : ''}</p>` +
-    (inc.clue ? `<div class="clue"><b>証拠を見つけた</b>${esc(inc.clue.text)}</div>` : '');
-  $('tkRow').innerHTML = '<button class="btn go" id="tkOk">仕事にもどる <kbd class="kh">Enter</kbd></button>';
+    `<p class="small">振り返り:実際に止めた時点は「${STAGE_NAMES[stageOf(inc)]}」の段階。対策が効くのは「${STAGE_NAMES[FLOW[inc.task].stop]}」で、次に同じ手口が来たら、${esc(FLOW[inc.task].counter)}が効く。${G.streak > 1 ? `まちがえずに${G.streak}件連続で止めている。` : ''}</p>` +
+    (inc.clue ? `<div class="clue"><b>証拠を見つけた</b>${esc(inc.clue.text)}</div>` : '') +
+    '<p class="small" id="tkFollow" role="status"></p>';
+  $('tkRow').innerHTML =
+    '<button class="btn go" id="tkOk">仕事にもどる <kbd class="kh">Enter</kbd></button>' +
+    `<button class="btn" id="tkSpread">対策を周知する</button>` +
+    (inc.cause === 'i' ? '<button class="btn" id="tkDeep">ログを深掘りする(漏えい+1.5%)</button>' : '');
   $('tkOk').onclick = closeTask;
+  $('tkSpread').onclick = () => {
+    G.shield = G.shield || {};
+    G.shield[inc.cause] = G.t + 50;
+    $('tkSpread').disabled = true;
+    $('tkFollow').textContent = `「${FLOW[inc.task].counter}」を周知した。50秒間、${CAUSE[inc.cause]}の事件は漏れ方がゆっくりになる。`;
+    sfx.done();
+    $('tkOk').focus();
+  };
+  if ($('tkDeep'))
+    $('tkDeep').onclick = () => {
+      $('tkDeep').disabled = true;
+      $('tkFollow').textContent = deepDive(inc);
+      if (G.leak >= 100) return finish('leak');
+      $('tkOk').focus();
+    };
   $('tkOk').focus();
 }
 
@@ -2496,13 +2651,14 @@ const traits = p =>
 function table() {
   if (!G.ev.length) return '<p>まだ証拠がない。「内部の人が、わざと」起こした事件を止めると手に入る。</p>';
   return (
-    `<div class="scroll"><table><thead><tr><th>同僚</th>${G.ev.map(e => `<th>${clockAt(e.t)} ${Z[e.zone].name}<br>${e.kind === 'eye' ? '目撃' : e.kind === 'log' ? '入退室ログ' : `${TRAITS[e.k].name}:${e.v}`}</th>`).join('')}<th>合う数</th></tr></thead><tbody>${G.npcs
+    `<div class="scroll"><table><thead><tr><th>同僚</th>${G.ev.map(e => `<th>${clockAt(e.t)} ${Z[e.zone].name}<br>${e.kind === 'eye' ? '目撃' : e.kind === 'log' ? '入退室ログ' : `${TRAITS[e.k].name}:${e.v}`}${e.sure === false ? '<br>要確認' : ''}</th>`).join('')}<th>合う数</th></tr></thead><tbody>${G.npcs
       .map(p => {
         const m = G.ev.map(e => match(p, e)),
-          n = m.filter(Boolean).length;
-        return `<tr><th>${p.name}</th>${m.map(v => (v ? '<td class="y">● 合う</td>' : '<td class="n">合わない</td>')).join('')}<td><b>${n} / ${G.ev.length}</b></td></tr>`;
+          sure = G.ev.filter((e, i) => e.sure !== false && m[i]).length,
+          maybe = G.ev.filter((e, i) => e.sure === false && m[i]).length;
+        return `<tr><th>${p.name}</th>${m.map(v => (v ? '<td class="y">● 合う</td>' : '<td class="n">合わない</td>')).join('')}<td><b>確か ${sure}</b>${maybe ? `<br>要確認 ${maybe}` : ''}</td></tr>`;
       })
-      .join('')}</tbody></table></div>` + (L().cul > 1 ? '<p class="small">内通者は2人。1つの証拠は、どちらか1人のものだよ。</p>' : '')
+      .join('')}</tbody></table></div>` + (L().cul > 1 ? '<p class="small">内通者は2人。1つの証拠は、どちらか1人のものだよ。要確認の手がかりは外れていることがある。</p>' : '')
   );
 }
 const md = (html, mode, label) => {
@@ -2510,6 +2666,11 @@ const md = (html, mode, label) => {
   $('modal').setAttribute('aria-label', label);
   setMode(mode);
   $('modal').scrollTop = 0;
+  const h = $('mdBody').querySelector('h2');
+  if (h && mode !== 'lobby') {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
 };
 function openNotes() {
   TUT.seenNote = true;
@@ -2531,8 +2692,7 @@ function openMeeting() {
     sfx.locked();
     return toast('会議はもう開けない。\n定時まで守りきろう', 'bad');
   }
-  G.meets--;
-  mTab = 0;
+  mTab = 0; // 会議の回数は、実際に止めたときに数える(見るだけなら減らない)
   sfx.power();
   drawMeeting();
 }
@@ -2566,9 +2726,10 @@ function drawMeeting() {
 }
 function confirmVote(id) {
   const p = G.npcs.find(q => q.id === id),
-    n = G.ev.filter(e => match(p, e)).length;
+    n = G.ev.filter(e => e.sure !== false && match(p, e)).length,
+    maybe = G.ev.filter(e => e.sure === false && match(p, e)).length;
   md(
-    `<h2>${p.name}の権限を止める?</h2><p>証拠 ${G.ev.length}件のうち、${p.name}に合うのは ${n}件。まちがえると漏えいが12%進み、${p.name}は帰ってしまう。</p><div class="row"><button class="btn stop" id="vY">止める</button><button class="btn" id="vN">考えなおす</button></div>`,
+    `<h2>${p.name}の権限を止める?</h2><p>確かな証拠のうち、${p.name}に合うのは ${n}件${maybe ? `。要確認の手がかりは ${maybe}件合うが、外れていることもある` : ''}。まちがえると漏えいが12%進み、${p.name}は帰ってしまう。</p><div class="row"><button class="btn stop" id="vY">止める</button><button class="btn" id="vN">考えなおす</button></div>`,
     'meeting',
     '確認'
   );
@@ -2577,6 +2738,7 @@ function confirmVote(id) {
   $('vY').onclick = () => vote(p);
 }
 function vote(p) {
+  G.meets--;
   drop(p.mesh);
   G.npcs = G.npcs.filter(q => q !== p);
   G.out.push(p);
@@ -2639,6 +2801,7 @@ function score() {
   return Object.assign(b, { total: Math.max(0, Math.round(raw * L().mul * CHARS[G.char].mul)) });
 }
 function finish(end) {
+  if (G.mode === 'result') return; // 結果を二重に数えない
   G.end = end;
   cur = null;
   const s = score(),
@@ -2682,7 +2845,7 @@ function finish(end) {
 }
 const lesson = (t, tag = '') => {
   const T = TASKS[t];
-  return `<div class="les"><b>${T.title}</b>${tag}<p>${T.learn}</p><p class="small">${T.src.map(k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a>`).join(' / ')}</p></div>`;
+  return `<div class="les"><b>${T.title}</b>${tag}<p class="small">流れ:${FLOW[t].steps.join(' → ')}</p><p><b>止める対策:</b>${esc(FLOW[t].counter)}</p><p>${T.learn}</p><p class="small">${T.src.map(k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a>`).join(' / ')}</p></div>`;
 };
 
 // ======================================================================
@@ -3023,6 +3186,17 @@ function openSettings() {
 // お知らせ。新しいものを上に足す。id を大きくすると、ホームに「!」が出る
 const NEWS = [
   {
+    id: 4,
+    date: '2026/12/22',
+    title: '漏れるまでの流れが見えるようになりました',
+    items: [
+      '事件が「入口 → 権限・拡大 → 持ち出し・被害」と進み、どの対策がどこを止めるか表示されます',
+      '止めたあとに「対策を周知」「ログを深掘り」が選べます。要確認の手がかりには注意',
+      '対戦の攻撃側に「権限を広げる」「持ち出しを急ぐ」を追加。速さと見つかりやすさの駆け引きです',
+      'Cキー(または現在地ボタン)で、現在地と近くの事件を確認できます',
+    ],
+  },
+  {
     id: 3,
     date: '2026/12/22',
     title: '攻撃の方法が6つになりました',
@@ -3035,12 +3209,12 @@ const NEWS = [
     id: 2,
     date: '2026/12/22',
     title: 'BGMが新しくなりました',
-    items: ['ダレモレだけのジャズ風の曲、全6曲', '攻撃側と緊急会議には、専用の曲がつきました'],
+    items: ['ダレダロウだけのジャズ風の曲、全6曲', '攻撃側と緊急会議には、専用の曲がつきました'],
   },
   {
     id: 1,
     date: '2026/12/22',
-    title: 'ダレモレ ができました',
+    title: 'ダレダロウ ができました',
     items: [
       'ひとりで遊ぶ:同僚にまぎれた内通者を、定時までに見つける',
       'みんなで対戦:攻撃側と防御側に分かれて、最大6人で勝負。CPUとの練習もできる',
@@ -3115,10 +3289,10 @@ function openContact() {
 }
 // あそびかた
 const HOW = () => `<p><b>目的:</b>定時まで、漏えいメーターを100%にしない。そして、同僚にまぎれた内通者を見つける。</p>
-  <div class="cols" style="margin-top:10px"><div><h3>1. 事件を止める</h3><p class="small">黄色い「!」に近づいて調べる。左上の事件の名前を押すと、そこまで自動で歩く。放っておくほど、まちがえるほど、情報が漏れる。漏れた情報はもどらない。</p></div>
-  <div><h3>2. 証拠を集める</h3><p class="small">「内部の人が、わざと」起こした事件からは証拠が出る。うっかりや外からの攻撃では出ない。同僚への聞きこみもヒントになる。</p></div>
+  <div class="cols" style="margin-top:10px"><div><h3>1. 事件を止める</h3><p class="small">黄色い「!」に近づいて調べる。事件は「入口 → 権限・拡大 → 持ち出し・被害」と進み、進むほど漏れ方が速くなる。入口で止めるほど楽。止めたあと「対策を周知」すると、同じ原因の事件が50秒ゆっくり漏れる。</p></div>
+  <div><h3>2. 証拠を集める</h3><p class="small">「内部の人が、わざと」起こした事件からは証拠が出る。ログを深掘りすると証拠が増えることがあるが、漏えいが少し進み、「要確認」の外れた手がかりが混ざることもある。</p></div>
   <div><h3>3. 会議で止める</h3><p class="small">会議室のまん中の赤いボタンで緊急会議。うその場所を言っている人をさがして、権限を止める。会議の回数には限りがある。</p></div>
-  <div><h3>操作</h3><p class="small">${G.touch ? '左のスティックか、床を押した所へ歩く。右下のボタンで調べる。' : 'W A S D か矢印キー、または床をクリックで歩く。Space で調べる・話す・会議。N で証拠ノート。R でやり直し。Esc で休けい。ミニゲームは数字キーでも選べる。'}</p></div></div>`;
+  <div><h3>操作</h3><p class="small">${G.touch ? '左のスティックか、床を押した所へ歩く。右下のボタンで調べる。' : 'W A S D か矢印キー、または床をクリックで歩く。Space で調べる・話す・会議。N で証拠ノート。C で現在地と近くの事件を確認。R でやり直し。Esc で休けい。ミニゲームは数字キーでも選べる。'}</p></div></div>`;
 function openHow() {
   info(
     `<h2>あそびかた</h2><div class="row" style="margin:0 0 14px"><button class="btn" id="hwTut">チュートリアルをやる</button></div><h3>ひとりで遊ぶ</h3>${HOW()}<h3 style="margin-top:18px">みんなで対戦</h3>${HOWNET()}<h3 style="margin-top:16px">情報は、どこから漏れる?</h3><p class="small">営業秘密が漏れたルート(IPAの2024年度の調査、いくつでも回答)。外からの攻撃だけでなく、社内のルール違反やうっかりも多い。だからこのゲームの事件も3種類ある。</p>
@@ -3206,7 +3380,7 @@ function boardHTML(r) {
     row = (e, n) =>
       `<li class="${me && e.name.toLowerCase() === me ? 'me ' : ''}top${n}"><b>${n}</b><span>${esc(e.name)}${titleChip(e.title)}${e.win ? ' ★' : ''}</span><b>${Number(e.score) || 0}点</b></li>`;
   if (!r.scores.length) return '<p class="small">まだ記録がない。</p>';
-  return `<ol class="rk">${r.scores.map(e => row(e, r.scores.filter(x => x.score > e.score).length + 1)).join('')}${r.me && !r.scores.some(e => e.name.toLowerCase() === me) ? row(r.me, r.me.rank) : ''}</ol><p class="small">★は内通者を見つけた人。${r.total}人中</p>`;
+  return `<ol class="rk">${r.scores.map(e => row(e, r.scores.filter(x => x.score > e.score).length + 1)).join('')}${r.me && !r.scores.some(e => e.name.toLowerCase() === me) ? row(r.me, Number(r.me.rank) || 0) : ''}</ol><p class="small">★は内通者を見つけた人。${Number(r.total) || 0}人中</p>`;
 }
 let rkSeason = true,
   rkLv = '',
@@ -3444,6 +3618,8 @@ function clearStage() {
     wrong: 0,
     plotter: null,
     plantN: 0,
+    shield: {},
+    streak: 0,
     end: '',
   });
 }
@@ -3550,13 +3726,15 @@ function makeRoomServer(KV, withLock, uuid) {
     AWAY = 15000,
     MAX_EV = 60;
   // 調整用の数字(秒は T の中だけ。ほかはミリ秒に直して使う)
-  const T = { game: 240, ready: 6, search: 12, prep: 50, watch: 25, guard: 14, isoFree: 18, report: 30, decoy: 25, decoyCd: 35, kick: 9, kickCd: 14 };
+  const T = { game: 240, ready: 6, search: 12, expand: 8, rush: 8, prep: 50, watch: 25, guard: 14, isoFree: 18, report: 30, decoy: 25, decoyCd: 35, kick: 9, kickCd: 14 };
   // 人数ごとの被害の増えやすさ(CPUどうしで何百回も対戦させて、勝率が半々に近づくように決めた)
   const BAL = {
     '1v1': 0.5,
     '2v2': 0.53,
     '3v3': 0.8,
     '4v4': 2.2,
+    '5v5': 3.2,
+    '6v6': 4.5,
     '2v1': 2,
     '1v2': 0.38,
     '3v1': 4,
@@ -3681,11 +3859,12 @@ function makeRoomServer(KV, withLock, uuid) {
     if (s.length !== 4) fail('部屋番号は4桁の数字です。');
     return s;
   };
-  const cleanName = (n, k) =>
-    String(n || '')
+  const cleanName = (n, k) => {
+    const s = String(n || '')
       .replace(/[\u0000-\u001f<>&"']/g, '')
-      .trim()
-      .slice(0, 10) || 'プレイヤー' + k;
+      .trim();
+    return Array.from(s).slice(0, 10).join('') || 'プレイヤー' + k;
+  };
   const findId = (r, token) => (token ? Object.keys(r.secrets).find(i => r.secrets[i] === token) || null : null);
   const member = (r, token) => {
     const id = findId(r, token),
@@ -3693,6 +3872,13 @@ function makeRoomServer(KV, withLock, uuid) {
     return p || fail('この部屋の参加者ではありません。');
   };
   const humans = r => r.players.filter(p => !p.bot && !p.left);
+  const prune = r => {
+    // 抜けた人・CPUを名簿から外し、合言葉も残さない
+    r.players = r.players.filter(p => !p.left && !p.bot);
+    Object.keys(r.secrets).forEach(id => {
+      if (!r.players.some(p => p.id === id)) delete r.secrets[id];
+    });
+  };
   function setPos(c, id, pos) {
     const x = Number(pos && pos.x),
       z = Number(pos && pos.z);
@@ -3724,7 +3910,9 @@ function makeRoomServer(KV, withLock, uuid) {
       .map(p => p.id);
   function claim(r, p, msg) {
     if (r.hostId === p.id) return;
-    if (awayIds(r, positions(r)).indexOf(r.hostId) >= 0 || !humans(r).some(q => q.id === r.hostId)) {
+    const pos = positions(r),
+      hostPos = pos[r.hostId];
+    if (!humans(r).some(q => q.id === r.hostId) || !hostPos || now_() - hostPos.t > 30000) {
       r.hostId = p.id;
       return;
     }
@@ -3751,7 +3939,7 @@ function makeRoomServer(KV, withLock, uuid) {
     Object.keys(r.rooms).forEach(k => {
       const R = r.rooms[k];
       if (R.st === 'in' && t >= R.t0 + TECH[R.entry].steal * 1000)
-        v += RATE * TECH[R.entry].rate * (R.ransom ? 1.4 : 1) * (on(r, 'least', t) ? 0.5 : 1);
+        v += RATE * TECH[R.entry].rate * (R.level > 1 ? 1.35 : 1) * (R.ransom ? 1.4 : 1) * (on(r, 'least', t) ? 0.5 : 1);
       if ((R.st === 'iso' || R.st === 'fix') && t >= R.tIso + T.isoFree * 1000) v += ISO_RATE;
     }); // 止めたままだと、仕事も止まる
     return v * r.k * (r.report > t ? 0.7 : 1);
@@ -3878,6 +4066,31 @@ function makeRoomServer(KV, withLock, uuid) {
         ev(r, 'atk', 'good', `${N}に${H.name}で入りこんだ`, k);
         return done(6, { result: 'ok' });
       }
+      if (a.kind === 'expand' && R) {
+        if (R.st !== 'in' || R.level > 1) return { result: 'taken' };
+        if (t < R.t0 + T.expand * 1000) return { result: 'early' };
+        R.level = 2;
+        r.log[R.log].expanded = true;
+        S.expand++;
+        ev(r, 'atk', 'good', `${N}で権限を広げた。持ち出しが速くなる`, k);
+        if (on(r, 'watch', t) && !TECH[R.entry].quiet) {
+          found(r, k, t);
+          ev(r, 'def', 'alert', `${N}:権限を広げる動きを、ログの監視が見つけた`, k);
+          return done(5, { result: 'found' });
+        }
+        return done(5, { result: 'ok' });
+      }
+      if (a.kind === 'rush' && R) {
+        if (R.st !== 'in' || R.rushed) return { result: 'taken' };
+        R.rushed = true;
+        R.t0 -= T.rush * 1000;
+        r.log[R.log].rushed = true;
+        S.rush++;
+        found(r, k, t);
+        ev(r, 'def', 'alert', `${N}:持ち出しを急ぐ動きが見つかった`, k);
+        ev(r, 'atk', 'good', `${N}の持ち出しを急いだ。ただし見つかった`, k);
+        return done(6, { result: 'ok' });
+      }
       if (a.kind === 'ransom' && R) {
         if (R.st !== 'in' || R.ransom) return { result: 'taken' };
         if (t < R.t0 + T.search * 1000) return { result: 'early' };
@@ -3917,7 +4130,8 @@ function makeRoomServer(KV, withLock, uuid) {
     };
     if (a.kind === 'check' && R) return done(1, { result: look() });
     if (a.kind === 'prep' && R) {
-      const q = ROOMS[k].preps.indexOf(a.arg) >= 0 ? a.arg : ROOMS[k].preps[0];
+      const q = ROOMS[k].preps.indexOf(a.arg) >= 0 ? a.arg : null;
+      if (!q) return { result: 'bad' };
       r.prep[q] = t + (q === 'watch' ? T.watch : T.prep) * 1000;
       S.prep++;
       ev(r, 'def', 'good', `「${PREPS[q]}」の備えができた`, k);
@@ -3942,7 +4156,7 @@ function makeRoomServer(KV, withLock, uuid) {
       if (R.st !== 'iso') return { result: 'taken' };
       if (a.arg !== R.entry) {
         r.dmg = Math.min(100, r.dmg + WRONG_HIT);
-        return done(2, { result: 'wrong' });
+        return done(5, { result: 'wrong' }); // 総当たりしにくいように、まちがえたら少し長く待つ
       }
       R.st = 'fix';
       S.fix++;
@@ -4009,7 +4223,11 @@ function makeRoomServer(KV, withLock, uuid) {
     };
     if (p.team === 'atk') {
       const rs = ks.filter(k => r.rooms[k].st === 'in' && !r.rooms[k].ransom && t > r.rooms[k].t0 + T.search * 1000),
-        safe = ks.filter(k => r.rooms[k].st === 'safe' && r.rooms[k].guard < t + 3000);
+        safe = ks.filter(k => r.rooms[k].st === 'safe' && r.rooms[k].guard < t + 3000),
+        ex = ks.filter(k => r.rooms[k].st === 'in' && !(r.rooms[k].level > 1) && t > r.rooms[k].t0 + T.expand * 1000),
+        ru = ks.filter(k => r.rooms[k].st === 'in' && !r.rooms[k].rushed && t < r.rooms[k].t0 + TECH[r.rooms[k].entry].steal * 1000);
+      if (ex.length && Math.random() < 0.35) return go('expand', pick(ex), '', 4);
+      if (ru.length && Math.random() < 0.18) return go('rush', pick(ru), '', 3);
       if (rs.length && Math.random() < 0.18) return go('ransom', pick(rs), '', 4);
       if (safe.length && r.decoyAt < t && Math.random() < 0.15) return go('decoy', pick(safe), '', 2);
       if (safe.length) {
@@ -4068,10 +4286,10 @@ function makeRoomServer(KV, withLock, uuid) {
       };
     Object.keys(r.rooms || {}).forEach(k => {
       const R = r.rooms[k];
-      if (!def || over) o.rooms[k] = { st: R.st, entry: R.entry, t0: R.t0, ransom: !!R.ransom, guard: R.guard, decoy: R.decoy, found: !!R.found };
+      if (!def || over) o.rooms[k] = { st: R.st, entry: R.entry, t0: R.t0, ransom: !!R.ransom, guard: R.guard, decoy: R.decoy, found: !!R.found, level: R.level || 1, rushed: !!R.rushed };
       else if (R.decoy > t) o.rooms[k] = { st: 'in', ransom: false };
       else if (R.st === 'in' && !R.found) o.rooms[k] = { st: 'safe' };
-      else o.rooms[k] = { st: R.st, ransom: !!R.ransom, clue: R.st === 'iso' ? (R.evid ? R.entry : '') : undefined };
+      else o.rooms[k] = { st: R.st, ransom: !!R.ransom, level: R.found ? R.level || 1 : undefined, rushed: R.found ? !!R.rushed : undefined, clue: R.st === 'iso' ? (R.evid ? R.entry : '') : undefined };
     });
     return o;
   }
@@ -4093,8 +4311,10 @@ function makeRoomServer(KV, withLock, uuid) {
     const t = now_(),
       o = Object.assign({ ok: true, now: t }, seen(r, p, t));
     if (r.status === 'playing') {
-      o.dmg = dmgAt(r, t);
-      o.rate = t < r.end ? rateAt(r, t) : 0;
+      const exact = dmgAt(r, t);
+      // 防御側には約5%刻みだけ見せる。細かい増え方から、まだ見つかっていない侵入を当てられないようにする
+      o.dmg = p.team === 'def' ? Math.min(100, Math.round(exact / 5) * 5) : exact;
+      o.rate = p.team === 'def' ? 0 : t < r.end ? rateAt(r, t) : 0;
     } else o.dmg = r.dmg || 0;
     if (r.version !== known) o.state = view(r, p, t);
     return o;
@@ -4105,7 +4325,7 @@ function makeRoomServer(KV, withLock, uuid) {
   function removePlayer(r, id) {
     delete r.secrets[id];
     const p = r.players.find(q => q.id === id);
-    if (!p) return;
+    if (!p || p.left) return; // 退出済みを繰り返し消しても、CPUが増えないように
     const team = p.team;
     if (r.status === 'playing') {
       p.left = true;
@@ -4129,7 +4349,7 @@ function makeRoomServer(KV, withLock, uuid) {
     }
     save(r);
   }
-  const zeroStat = () => ({ hack: 0, block: 0, find: 0, prep: 0, iso: 0, fix: 0, done: 0, report: 0, kick: 0 });
+  const zeroStat = () => ({ hack: 0, expand: 0, rush: 0, block: 0, find: 0, prep: 0, iso: 0, fix: 0, done: 0, report: 0, kick: 0 });
   function addBot(r, team) {
     r.botN = (r.botN || 0) + 1;
     const b = { id: 'cpu' + r.botN, name: 'CPU' + r.botN, team, bot: true, stat: zeroStat(), plan: null };
@@ -4175,7 +4395,7 @@ function makeRoomServer(KV, withLock, uuid) {
       return withLock(() => {
         const r = must(code);
         if (r.status === 'playing') fail('この部屋は対戦中です。終わるまで待ってください。');
-        r.players = r.players.filter(p => !p.left && !p.bot);
+        prune(r);
         if (r.players.length >= MAX) fail(`この部屋は満員です(最大${MAX}人)。`);
         const base = cleanName(d.name, r.players.length + 1);
         let name = base;
@@ -4223,7 +4443,7 @@ function makeRoomServer(KV, withLock, uuid) {
           p = member(r, d.token);
         claim(r, p, '始められるのはホストだけです。');
         if (r.status === 'playing') return reply(r, p, -1);
-        r.players = r.players.filter(q => !q.left && !q.bot);
+        prune(r);
         const n = x => r.players.filter(q => q.team === x).length;
         if (d.swap)
           r.players.forEach(q => {
@@ -4275,8 +4495,8 @@ function makeRoomServer(KV, withLock, uuid) {
         const r = must(normCode(d.code)),
           p = member(r, d.token);
         claim(r, p, '待機に戻せるのはホストだけです。');
-        r.players = r.players.filter(q => !q.left && !q.bot);
-        r.status = 'waiting';
+        prune(r);
+        Object.assign(r, { status: 'waiting', rooms: {}, prep: {}, log: [], reported: 0, report: 0, decoyAt: 0, dmg: 0, win: null, tEnd: 0 });
         save(r);
         return reply(r, p, -1);
       });
@@ -4295,7 +4515,7 @@ function makeRoomServer(KV, withLock, uuid) {
           p = member(r, d.token);
         claim(r, p, '退出させられるのはホストだけです。');
         if (d.target === p.id) fail('自分は「退出」で出てください。');
-        if (r.players.some(q => q.id === d.target && !q.bot)) removePlayer(r, d.target);
+        if (r.players.some(q => q.id === d.target && !q.bot && !q.left)) removePlayer(r, d.target);
         return reply(load(r.code), p, -1);
       });
     },
@@ -4303,10 +4523,11 @@ function makeRoomServer(KV, withLock, uuid) {
       return withLock(() => {
         const r = must(normCode(d.code)),
           p = member(r, d.token),
-          s = STAMPS[d.n];
+          s = Number.isInteger(d.n) ? STAMPS[d.n] : null,
+          room = Object.prototype.hasOwnProperty.call(ROOMS, d.room) ? d.room : '';
         if (s && r.status === 'playing' && now_() - (p.stampAt || 0) > 1500) {
           p.stampAt = now_();
-          ev(r, p.team, 'chat', `${p.name}「${Object.prototype.hasOwnProperty.call(ROOMS, d.room) ? ROOMS[d.room].name + '、' : ''}${s}」`, d.room);
+          ev(r, p.team, 'chat', `${p.name}「${room ? ROOMS[room].name + '、' : ''}${s}」`, room);
           save(r);
         }
         return reply(r, p, -1);
@@ -4316,7 +4537,17 @@ function makeRoomServer(KV, withLock, uuid) {
       return withLock(() => {
         const r = must(normCode(d.code)),
           p = member(r, d.token),
-          t = now_();
+          t = now_(),
+          old = positions(r)[p.id];
+        // 直前の位置からありえない速さで移動していたら受け付けない(位置の自己申告を少し厳しくする)
+        if (
+          old &&
+          t - old.t < 3000 &&
+          t > r.t0 + 3000 &&
+          !(p.home && t - p.home < 3000) &&
+          Math.hypot(Number(d.x) - old.x, Number(d.z) - old.z) > 5 + ((t - old.t) / 1000) * 11
+        )
+          return Object.assign(reply(r, p, -1), { result: 'far' });
         setPos(r.code, p.id, d);
         const res = act(r, p, d, t);
         tick(r, t);
@@ -4448,6 +4679,17 @@ const TECHS = {
 };
 for (const k in TECHS) Object.assign(TECHS[k], LOCAL.TECH[k], { weak: LOCAL.PREPS[LOCAL.TECH[k].by] });
 const PREP_TASK = { train: 'phish', mfa: 'pass', patch: 'patch', usb: 'usb', least: 'cloud' };
+const PREP_STAGE = {
+  train: '入口で止める',
+  mfa: '入口で止める',
+  patch: '入口で止める',
+  usb: '入口と拡大を止める',
+  vendor: '入口で止める',
+  call: '入口で止める',
+  least: '持ち出しをゆっくりにする',
+  watch: '侵入に早く気づく',
+  backup: '被害と復旧を軽くする',
+};
 const PREPD = {
   train: 'フィッシングを防ぐ',
   mfa: 'パスワードの使い回しを防ぐ',
@@ -5138,7 +5380,7 @@ function onEvent(e) {
   if (e.k === 'start') return;
   N.feed.push(e);
   if (N.feed.length > 4) N.feed.shift();
-  $('feed').innerHTML = N.feed.map(f => `<li class="${f.k}">${esc(f.text)}</li>`).join('');
+  $('feed').innerHTML = N.feed.map(f => `<li class="${['alert', 'bad', 'good', 'chat', 'info'].includes(f.k) ? f.k : ''}">${esc(f.text)}</li>`).join('');
   say(e.text);
   if (!playing()) return;
   if (e.k === 'alert') {
@@ -5199,7 +5441,7 @@ function startNet() {
 const atkLabel = R => {
   if (R.st === 'iso' || R.st === 'fix') return '切り離された';
   const a = (srv() - R.t0) / 1000;
-  return R.ransom ? '暗号化した' : a < NT.search ? 'かくれている' : a < LOCAL.TECH[R.entry].steal ? '情報をさがし中' : '持ち出し中';
+  return R.ransom ? '暗号化した' : a < NT.search ? 'かくれている' : a < LOCAL.TECH[R.entry].steal ? (R.level > 1 ? '権限を広げて情報をさがし中' : '情報をさがし中') : '持ち出し中';
 };
 function syncRooms() {
   // 部屋の状態を、左の一覧・地図・「!」に出す
@@ -5333,8 +5575,9 @@ function hudNet() {
     $('ckL').textContent = pre ? '開始まで' : 'のこり';
     $('ckN').textContent = pre ? `${sec}秒` : mmss(sec);
     $('clock').classList.toggle('hurry', !pre && sec < 30);
-    $('lkN').textContent = D + '%';
+    $('lkN').textContent = (isDef() && !pre ? '約' : '') + D + '%';
     $('lkB').style.width = D + '%';
+    $('lkBar').setAttribute('aria-valuenow', D);
     $('preps').innerHTML = P;
     if (!pre && sec <= 10) tone(900, 900, 0.05, 'square', 0.06);
     music();
@@ -5384,6 +5627,7 @@ const RES = {
 };
 async function send(kind, k, arg) {
   if (N.busy) return null;
+  const me = cur;
   N.busy = true;
   N.lost = false;
   $('tkBody').inert = true;
@@ -5395,8 +5639,10 @@ async function send(kind, k, arg) {
     toast('通信エラー。もう一度ためして', 'bad');
   }
   N.busy = false;
-  $('tkBody').inert = false;
-  if (G.mode === 'task') focusTask();
+  if (cur === me) {
+    $('tkBody').inert = false;
+    if (G.mode === 'task') focusTask();
+  }
   if (!r) return null;
   if (!r.ok) {
     N.lost = true;
@@ -5489,26 +5735,69 @@ function openNet(k) {
     const play = (title, g, fn) => netTask(k, title, g.q, g, fn);
     if (R.st === 'in' && srv() < R.t0 + NT.search * 1000) return toast(`暗号化できるまで あと${left(R.t0 + NT.search * 1000)}秒`, 'bad');
     if (R.st === 'safe' && R.guard > srv()) return toast(`復旧したばかりで守りが固い(あと${left(R.guard)}秒)`, 'bad');
-    if (R.st === 'in')
-      return R.ransom
-        ? null
-        : play('暗号化する', { type: 'echo', q: '同じ順番で押そう' }, async () => {
-            if (await send('ransom', k))
-              okMsg(
-                N.last.weak
-                  ? '暗号化したが、バックアップがあって\n被害は小さい。防御側に気づかれた'
-                  : '暗号化した!\n被害は大きいが、防御側に気づかれた'
-              );
-          });
+    if (R.st === 'in') {
+      const v = TECHS[R.entry],
+        stealLeft = Math.max(0, Math.ceil((R.t0 + v.steal * 1000 - srv()) / 1000));
+      return menu(
+        k,
+        `${nm}の侵入を進める`,
+        `流れ:入口(${v.name}) → 権限・拡大 → 持ち出し。${stealLeft ? `持ち出しまで約${stealLeft}秒。` : '持ち出し中。'}速くするほど、見つかりやすくなる。`,
+        [
+          ...(R.level > 1
+            ? []
+            : [
+                [
+                  '権限を広げる',
+                  srv() < R.t0 + NT.expand * 1000 ? `入りこんでから${NT.expand}秒たつと使える` : '持ち出しが速くなる。ただし「ログの監視」があると見つかる',
+                  () =>
+                    srv() < R.t0 + NT.expand * 1000 ? toast(`権限を広げられるまで あと${left(R.t0 + NT.expand * 1000)}秒`, 'bad') : play('権限を広げる', { type: 'echo', q: '同じ順番で押そう', n: 4 }, async () => {
+                      const r = await send('expand', k);
+                      if (r === 'ok') okMsg('権限を広げた!\n持ち出しが速くなる');
+                      else if (r === 'found') okMsg('権限を広げたが、\nログの監視に見つかった', 'bad');
+                    }),
+                ],
+              ]),
+          ...(R.rushed
+            ? []
+            : [
+                [
+                  '持ち出しを急ぐ',
+                  '持ち出し開始を8秒早める。ただし、すぐ見つかる',
+                  () =>
+                    play('持ち出しを急ぐ', { type: 'timing', q: '印が「ここ」に入ったら押そう' }, async () => {
+                      if (await send('rush', k)) okMsg('持ち出しを急いだ!\nでも、防御側に見つかった', 'bad');
+                    }),
+                ],
+              ]),
+          ...(R.ransom
+            ? []
+            : [
+                [
+                  '暗号化する',
+                  srv() < R.t0 + NT.search * 1000 ? `入りこんでから${NT.search}秒たつと使える` : '被害は大きいが、すぐ見つかる。バックアップがあると効きめが小さい',
+                  () =>
+                    srv() < R.t0 + NT.search * 1000 ? toast(`暗号化できるまで あと${left(R.t0 + NT.search * 1000)}秒`, 'bad') : play('暗号化する', { type: 'echo', q: '同じ順番で押そう' }, async () => {
+                      if (await send('ransom', k))
+                        okMsg(
+                          N.last.weak
+                            ? '暗号化したが、バックアップがあって\n被害は小さい。防御側に気づかれた'
+                            : '暗号化した!\n被害は大きいが、防御側に気づかれた'
+                        );
+                    }),
+                ],
+              ]),
+        ]
+      );
+    }
     if (R.st !== 'safe') return toast('切り離されていて入れない', 'bad');
     return menu(
       k,
       '入りこむ方法をえらぶ',
-      '相手がどんな備えをしているか、読んでみよう',
+      '入口の方法を選ぼう。相手の備えに当たると止まる。入ったあとは権限を広げるか、持ち出しを急ぐか選べる',
       Object.entries(TECHS)
         .map(([t, v]) => [
           v.name,
-          `○ ${v.good} / × ${v.ng}<br>「${v.weak}」をされていると失敗`,
+          `○ ${v.good} / × ${v.ng}<br>入口の対策「${v.weak}」をされていると失敗。持ち出しまで${v.steal}秒`,
           () =>
             play(`鍵あけ:${v.name}`, v.game, async () => {
               const r = await send('hack', k, t);
@@ -5558,7 +5847,7 @@ function openNet(k) {
           nm = LOCAL.PREPS[p];
         return [
           `備える:${nm}`,
-          `${PREPD[p]}(${p === 'watch' ? NT.watch : NT.prep}秒)${s ? `<br>いま効いている:あと${s}秒` : ''}`,
+          `${PREP_STAGE[p]}。${PREPD[p]}(${p === 'watch' ? NT.watch : NT.prep}秒)${s ? `<br>いま効いている:あと${s}秒` : ''}`,
           () =>
             netTask(k, `備える:${nm}`, v.q, v, async () => {
               const r = await send('prep', k, p);
@@ -5703,8 +5992,8 @@ function netPause() {
 
 // ---- 部屋の画面 ----
 const HOWNET =
-  () => `<div class="cols" style="margin-top:10px"><div><h3 class="tt def">防御側</h3><p class="small">4分間、被害を100%にさせなければ勝ち。部屋の端末で<b>点検・備え</b>をする。侵入されたら <b>隔離 → 原因をふさぐ → 復旧</b> の順に動き、会議室で<b>報告</b>。同じ部屋に攻撃側がいたら「通信を切る」で追い出せる。</p></div>
-  <div><h3 class="tt atk">攻撃側</h3><p class="small">部屋の端末で、6つの方法から選んで鍵あけ。速い、気づかれにくい、となりへ広がるなど、<b>方法ごとに長所と短所がちがう</b>。しばらくかくれきると持ち出しが始まり、被害が増えていく。暗号化は強いけれど、すぐ見つかる。おとりで相手をさそい出すこともできる。</p></div></div>`;
+  () => `<div class="cols" style="margin-top:10px"><div><h3 class="tt def">防御側</h3><p class="small">4分間、被害を100%にさせなければ勝ち。備えは「入口を止める」「早く気づく」「持ち出しを遅くする」「復旧を軽くする」のどれか。侵入されたら <b>隔離 → 原因をふさぐ → 復旧</b> の順に動き、会議室で<b>報告</b>。被害メーターは約5%刻みで見える。</p></div>
+  <div><h3 class="tt atk">攻撃側</h3><p class="small">部屋の端末で、6つの方法から選んで鍵あけ。入ったあとは<b>権限を広げる</b>(速くなるが監視に弱い)、<b>持ち出しを急ぐ</b>(8秒早いが見つかる)、暗号化、おとりを使い分ける。防御側の備えを読むのが大事。</p></div></div>`;
 function openLobby(msg = '') {
   const s = store.get('room', null);
   md(
@@ -5774,7 +6063,7 @@ function drawRoom() {
     host = isHost(),
     foc = document.activeElement && document.activeElement.id,
     li = p =>
-      `<li>${esc(p.name)}${p.id === me.id ? '<span class="tag">あなた</span>' : ''}${p.id === S.hostId ? '<span class="tag">ホスト</span>' : ''}${N.away.includes(p.id) ? '<span class="tag r">離席</span>' : ''}${host && p.id !== me.id ? `<button class="btn sm" data-x="${p.id}">${N.arm === p.id ? 'もう一度押すと退出' : '退出させる'}</button>` : ''}</li>`,
+      `<li>${esc(p.name)}${p.id === me.id ? '<span class="tag">あなた</span>' : ''}${p.id === S.hostId ? '<span class="tag">ホスト</span>' : ''}${N.away.includes(p.id) ? '<span class="tag r">離席</span>' : ''}${host && p.id !== me.id ? `<button class="btn sm" data-x="${esc(p.id)}">${N.arm === p.id ? 'もう一度押すと退出' : '退出させる'}</button>` : ''}</li>`,
     col = t =>
       `<div class="team ${t}"><h3>${TEAM[t]}</h3><ul>${
         S.players
@@ -5785,7 +6074,7 @@ function drawRoom() {
     no = S.players.filter(p => !p.team),
     n = S.cpu || 0;
   md(
-    `<h2>部屋番号 <span class="code">${S.code}</span></h2><p>この番号を友だちに伝えてね。</p>${no.length ? `<div class="team no"><h3>まだ決めていない人</h3><p class="small">始めると自動で分かれる</p><ul>${no.map(li).join('')}</ul></div>` : ''}<div class="teams">${col('def')}${col('atk')}</div>
+    `<h2>部屋番号 <span class="code">${esc(S.code)}</span></h2><p>この番号を友だちに伝えてね。</p>${no.length ? `<div class="team no"><h3>まだ決めていない人</h3><p class="small">始めると自動で分かれる</p><ul>${no.map(li).join('')}</ul></div>` : ''}<div class="teams">${col('def')}${col('atk')}</div>
   ${host ? `<h3 style="margin-top:14px">CPUで人数を合わせる</h3><div class="tabs">${['使わない', '同じ人数に', '2人ずつ以上', '3人ずつ以上'].map((t, i) => `<button id="c-${i}" aria-pressed="${n === i}">${t}</button>`).join('')}</div>` : `<p style="margin-top:14px">ホストが始めるのを待っています。</p>`}<p id="lbMsg" role="status" style="color:var(--red)"></p><div class="row">${host ? '<button class="btn go" id="rmGo">対戦開始</button>' : ''}<button class="btn" id="rmOut">退出する</button></div>`,
     'lobby',
     '部屋'
@@ -5844,7 +6133,7 @@ function netResult(quiet) {
   const st = p =>
       p.team === 'def'
         ? `備え${p.stat.prep}・発見${p.stat.find}・隔離${p.stat.iso}・原因${p.stat.fix}・復旧${p.stat.done}・報告${p.stat.report}・追い出し${p.stat.kick}`
-        : `侵入${p.stat.hack}・止められた${p.stat.block}`,
+        : `侵入${p.stat.hack}・権限拡大${p.stat.expand || 0}・急いだ${p.stat.rush || 0}・止められた${p.stat.block}`,
     used = [...new Set(S.log.map(l => l.entry))],
     host = isHost();
   md(
@@ -5857,7 +6146,7 @@ function netResult(quiet) {
         `<li style="grid-template-columns:minmax(0,1fr)" class="${p.id === S.me.id ? 'me' : ''}"><span><b>${esc(p.name)}</b>(${TEAM[p.team]})<br><span class="small">${st(p)}</span></span></li>`
     )
     .join('')}</ul></div>
-  <div><h3>侵入の記録</h3><div class="scroll"><table><thead><tr><th>部屋</th><th>入口</th><th>気づくまで</th><th>隔離まで</th></tr></thead><tbody>${S.log.map(l => `<tr><th>${NR[l.room].name}</th><td>${TECHS[l.entry].name}${l.spread ? '(広がった)' : ''}${l.ransom ? '+暗号化' : ''}</td><td>${sec(l.t0, l.tFound)}</td><td>${sec(l.tFound, l.tIso)}</td></tr>`).join('') || '<tr><td colspan="4">侵入なし</td></tr>'}</tbody></table></div></div></div>
+  <div><h3>侵入の記録</h3><div class="scroll"><table><thead><tr><th>部屋</th><th>入口</th><th>気づくまで</th><th>隔離まで</th></tr></thead><tbody>${S.log.map(l => `<tr><th>${NR[l.room].name}</th><td>${TECHS[l.entry].name}${l.spread ? '(広がった)' : ''}${l.expanded ? '+権限拡大' : ''}${l.rushed ? '+持ち出しを急いだ' : ''}${l.ransom ? '+暗号化' : ''}</td><td>${sec(l.t0, l.tFound)}</td><td>${sec(l.tFound, l.tIso)}</td></tr>`).join('') || '<tr><td colspan="4">侵入なし</td></tr>'}</tbody></table></div></div></div>
   <h3 style="margin-top:14px">本物の会社では</h3><p>IPAの手引きは、事故の対応を「検知・初動対応」「報告・公表」「復旧・再発防止」の3段階に分けている。このゲームの防御側の動きは、これをもとにした。個人情報が漏れて人に害がおよぶおそれが大きいときは、国の個人情報保護委員会への報告と、本人への通知が義務になっている。</p><p class="small"><a href="${SRC.ipaInc[1]}" target="_blank" rel="noopener">${SRC.ipaInc[0]}</a> / <a href="${SRC.ppc[1]}" target="_blank" rel="noopener">${SRC.ppc[0]}</a> / <a href="${SRC.ipa10[1]}" target="_blank" rel="noopener">${SRC.ipa10[0]}</a> / <a href="${SRC.voice[1]}" target="_blank" rel="noopener">${SRC.voice[0]}</a></p>
   ${used.map(t => `<div class="les"><b>${TECHS[t].name}</b><p>${TECHS[t].learn}</p></div>`).join('')}<p id="lbMsg" role="status" style="color:var(--red)"></p>
   <div class="row">${host ? '<button class="btn go" id="nS">攻守を入れかえてもう一度</button><button class="btn" id="nA">同じチームでもう一度</button>' + (N.local ? '' : '<button class="btn" id="nL">部屋にもどる</button>') : '<p>ホストが次を決めるのを待っています。</p>'}<button class="btn" id="nQ">退出する</button></div>`,
@@ -5892,7 +6181,11 @@ function quitNet() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 function leaveNet() {
-  if (!N.on) return;
+  if (!N.on) {
+    N.epoch++; // 接続中なら、その接続を取り消す(あとから部屋に引き戻されないように)
+    N.busy = false;
+    return;
+  }
   const d = { action: 'leave', code: N.code, token: N.token },
     local = N.local;
   quitNet();
@@ -5920,11 +6213,12 @@ addEventListener('keydown', e => {
   }
   if (m === 'play') {
     keys[k] = true;
-    if (k === ' ' || k === 'e' || (k === 'Enter' && !onBtn)) {
+    if ((k === ' ' && !onBtn) || k === 'e' || (k === 'Enter' && !onBtn)) { // ボタンに合っているときは、Spaceはそのボタンのもの
       e.preventDefault();
       act();
     } else if (k.startsWith('Arrow')) e.preventDefault();
     else if (k === 'n') openNotes();
+    else if (k === 'c') announceWhere();
     else if (k === 'r' && !G.net) {
       if (TUT.on) startTut();
       else startGame();
@@ -6030,6 +6324,7 @@ for (const t of ['pointerup', 'pointercancel'])
   });
 $('act').onclick = act;
 $('hNote').onclick = $('hTalk').onclick = openNotes;
+$('hWhere').onclick = announceWhere;
 $('suNet').onclick = () => {
   audioOn();
   openLobby();
