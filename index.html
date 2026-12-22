@@ -168,6 +168,11 @@ textarea { width:100%; border:3px solid var(--ink); border-radius:10px; padding:
 #tkMsg { min-height:1.6em; font-weight:800; color:var(--red); }
 .pic { width:100%; max-height:46vh; border:3px solid var(--ink); border-radius:10px; background:#dcebf0; } .pic g[role=button] { cursor:pointer; } .pic g:focus-visible { outline:4px solid #000; } .pic g.ok .mk { visibility:visible; } .pic .mk { visibility:hidden; }
 .pads { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .pad { min-height:92px; border:4px solid var(--ink); border-radius:16px; color:#fff; font-size:18px; } .pad b { display:block; font:400 34px/1.1 var(--t); } .pad.lit { background:#fff !important; color:var(--ink); transform:scale(.96); } .pads.wait .pad:not(.lit) { opacity:.55; }
+.track { position:relative; height:74px; border:4px solid var(--ink); border-radius:14px; background:#fff; overflow:hidden; } .track b { position:absolute; inset:0 auto 0 0; width:20%; display:grid; place-items:center; background:#8fd8c0; font:400 18px/1 var(--t); } .track i { position:absolute; inset:0 auto 0 0; width:8px; margin-left:-4px; background:var(--red); }
+.charge em { position:absolute; inset:0 auto 0 0; width:20%; display:grid; place-items:center; border:solid var(--ink); border-width:0 4px; font:400 17px/1 var(--t); background:rgba(240,228,66,.75); } .charge span { float:left; margin-left:16px; }
+.keyc { background:#fffbd0; border:3px solid var(--ink); border-radius:10px; padding:8px 14px; text-align:center; font-weight:800; } .keyc small { display:block; } .keyc svg { width:170px; max-width:100%; } .keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; } .key { background:#fff; border:3px solid var(--ink); border-radius:10px; padding:8px 4px; min-height:64px; } .key svg { width:100%; max-width:130px; } .key:disabled { opacity:.35; }
+.tune { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; } .bar { position:relative; height:clamp(96px,30vh,180px); border:4px solid var(--ink); border-radius:12px; background:#fff; overflow:hidden; } .bar i { position:absolute; inset:auto 0 0 0; background:#f0c08a; } .bar em { position:absolute; left:0; right:0; height:6px; background:#0072B2; } .bar b { position:absolute; left:0; right:0; bottom:6px; font:400 26px/1 var(--t); } .bar.ok i { background:#8fd8c0; }
+@media (max-height:480px){ .keyc { padding:4px 14px; } .keyc small { display:inline; } .keyc svg { width:110px; vertical-align:middle; } .key { min-height:48px; padding:2px; } .key svg { max-width:84px; } }
 .ans[inert],#tkBody[inert] { opacity:.5; }
 .clue { background:var(--yellow); border:3px solid var(--ink); border-radius:12px; padding:12px 16px; } .clue b { display:block; font:400 20px/1.4 var(--t); }
 .cause { font-weight:800; }
@@ -208,7 +213,7 @@ input.t { min-height:48px; border:3px solid var(--ink); border-radius:10px; padd
 /* =====================================================================
    ダレモレ 〜情報漏えいを防げ〜
    ・新社会人AIクエスト(アイクエ)と同じ作り:1つのHTML + Three.js r128 + GASのランキング
-   ・キャラのモデル・文字テクスチャ・BGM・効果音のしくみは アイクエ のものをそのまま使用
+   ・キャラのモデル・文字テクスチャ・効果音のしくみは アイクエ のものをそのまま使用
    ・上から順に:データ → 音 → 3D → 地図と道さがし → 同僚の動き → 事件 → 会議 → 画面
    ===================================================================== */
 // ---------------- オンラインランキングと対戦のサーバー ----------------
@@ -705,7 +710,7 @@ const L = () => LEVELS[G.level];
 //  2. 音
 // ======================================================================
 
-// ---------------- 効果音・BGM(アイクエと同じ) ----------------
+// ---------------- 効果音(アイクエと同じ) ----------------
 let actx = null;
 function audioOn() {
   if (!actx) {
@@ -768,231 +773,259 @@ const sfx = {
   },
 };
 
-// ---------------- BGM(プログラムで作曲したチップチューン。楽譜は Python版の bgm_songs.json と同じ) ----------------
-// 音の名前/長さ(16分音符いくつ分)。chords から和音(アルペジオ)とベースを自動で作る
+// ---------------- BGM(ダレモレ専用。スパイ映画っぽいジャズを、プログラムで演奏する) ----------------
+// bpm:速さ / div:1拍をいくつに分けるか(3=はねるリズム、4=まっすぐ) / chords:1小節ごとの和音
+// parts:楽器ごとの楽譜。seq は「音の名前/長さ」(. は休み)、pat は1小節の刻み(x で鳴らす)
 const SONGS = {
   title: {
-    bpm: 112,
-    chords: ['F', 'G', 'Em', 'Am', 'Dm', 'G', 'C', 'C'],
-    lead: 'C6/6 A5/2 F5/4 A5/4  D6/6 B5/2 G5/4 B5/4  E6/6 D6/2 B5/4 G5/4  C6/8 A5/8  F5/4 A5/4 D6/4 C6/4  B5/4 D6/4 G6/4 F6/4  E6/8 G5/4 C6/4  C6/12 ./4',
-    lead_wave: 'pulse50',
-    lead_vol: 0.055,
-    arp: 'up',
-    arp_vol: 0.022,
-    bass: 'half',
-    bass_vol: 0.09,
-    kick: 'x.......x.......',
-    snare: '',
-    hat: '....x.......x...',
-    drum_vol: 0.5,
+    // タイトル・ホーム:夜の会社
+    bpm: 92,
+    div: 3,
+    chords: ['Dm7', 'Dm7', 'Gm7', 'A7', 'Dm7', 'Bb7', 'Eh', 'A7'],
+    parts: [
+      {
+        inst: 'mute',
+        vol: 0.075,
+        seq: './3 A4/2 D5/1 F5/3 E5/2 D5/1  A4/9 ./3  ./3 Bb4/2 D5/1 G5/3 F5/2 D5/1  E5/3 C#5/6 ./3  ./3 A4/2 D5/1 F5/3 A5/2 G5/1  F5/3 D5/3 Bb4/6  G4/2 Bb4/1 D5/3 E5/3 D5/3  C#5/6 A4/3 ./3',
+      },
+      { inst: 'vibe', vol: 0.05, comp: '.....x...x..' },
+      { inst: 'bass', vol: 0.2, walk: true },
+      { inst: 'ride', vol: 0.7, pat: 'x..x.xx..x.x' },
+      { inst: 'snap', vol: 0.8, pat: '...x.....x..' },
+    ],
   },
   stage: {
-    bpm: 132,
-    chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'G', 'C'],
-    lead: 'E5/2 G5/2 C6/4 B5/2 G5/2 E5/4  A5/2 G5/2 E5/2 C5/2 E5/4 ./4  F5/2 A5/2 C6/2 A5/2 G5/4 F5/4  G5/2 B5/2 D6/4 B5/2 G5/2 D5/4  E5/2 G5/2 C6/4 D6/2 E6/2 C6/4  A5/4 C6/2 A5/2 E5/4 G5/4  F5/2 A5/2 D6/4 B5/2 G5/2 F5/4  C6/6 ./2 G5/2 E5/2 C5/4',
-    lead_wave: 'pulse25',
-    lead_vol: 0.06,
-    arp: 'updown',
-    arp_vol: 0.022,
-    bass: 'bounce',
-    bass_vol: 0.1,
-    kick: 'x.......x.x.....',
-    snare: '....x.......x...',
-    hat: '..x...x...x...x.',
-    drum_vol: 0.7,
+    // 仕事中(ひとり・防御側):しのび足で見回り
+    bpm: 116,
+    div: 3,
+    chords: ['Am7', 'Am7', 'Dm7', 'Am7', 'F7', 'E7', 'Am7', 'E7', 'Dm7', 'G7', 'CM7', 'FM7', 'Bh', 'E7', 'Am7', 'E7'],
+    parts: [
+      {
+        inst: 'vibe',
+        vol: 0.12,
+        seq: 'A4/1 ./1 C5/1 ./2 E5/1 ./3 D#5/2 E5/1  ./12  D5/1 ./1 F5/1 ./2 A5/1 ./3 G#5/2 A5/1  ./6 E5/2 D5/1 C5/3  A4/2 C5/1 D#5/3 ./3 C5/3  B4/2 D5/1 G#4/3 ./6  A4/1 ./1 C5/1 ./2 E5/1 ./3 G5/2 E5/1  D#5/2 E5/1 B4/3 G#4/3 ./3  ./96',
+      },
+      {
+        inst: 'mute',
+        vol: 0.065,
+        seq: './96  F5/6 E5/2 D5/1 A4/3  B4/9 ./3  G5/6 E5/2 D5/1 C5/3  A4/9 ./3  D5/3 F5/3 A5/3 F5/3  E5/6 D5/2 C5/1 B4/3  C5/3 A4/9  ./12',
+      },
+      { inst: 'pluck', vol: 0.05, comp: '.....x......' },
+      { inst: 'bass', vol: 0.22, walk: true },
+      { inst: 'ride', vol: 0.8, pat: 'x..x.xx..x.x' },
+      { inst: 'snap', vol: 0.9, pat: '...x.....x..' },
+      { inst: 'kick', vol: 0.35, pat: 'x.....x.....' },
+    ],
+  },
+  attack: {
+    // 攻撃側:暗い所を進む
+    bpm: 104,
+    div: 4,
+    chords: ['Em7', 'Em7', 'FM7', 'Em7', 'CM7', 'B7', 'Em7', 'FM7'],
+    parts: [
+      {
+        inst: 'vibe',
+        vol: 0.1,
+        seq: 'E5/3 ./1 F5/2 E5/2 ./8  ./8 B4/4 C5/4  A5/3 ./1 G5/2 F5/2 ./8  E5/8 ./8  G5/3 ./1 E5/2 C5/2 ./8  D#5/4 F#5/4 B4/8  E5/3 ./1 F5/2 E5/2 ./4 B4/4  C5/8 A4/8',
+      },
+      { inst: 'bass', vol: 0.22, riff: '0..0..3.0..0.2..' },
+      { inst: 'pluck', vol: 0.05, riff: '..1.2...1.3...2.', oct: 4 },
+      { inst: 'kick', vol: 0.6, pat: 'x.......x.x.....' },
+      { inst: 'tick', vol: 0.5, pat: '..x...x...x...x.' },
+      { inst: 'snap', vol: 0.7, pat: '....x.......x...' },
+    ],
+  },
+  meeting: {
+    // 緊急会議:時計の音だけが聞こえる
+    bpm: 72,
+    div: 4,
+    chords: ['Dm7', 'Dm7', 'BbM7', 'A7'],
+    parts: [
+      { inst: 'vibe', vol: 0.1, seq: 'D5/8 ./8  F5/6 E5/2 ./8  D5/8 Bb4/8  C#5/12 ./4' },
+      { inst: 'bass', vol: 0.2, riff: '0.......2.......' },
+      { inst: 'tick', vol: 1, pat: 'x.......x.......' },
+      { inst: 'tock', vol: 1, pat: '....x.......x...' },
+    ],
   },
   boss: {
-    bpm: 168,
-    chords: ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'E', 'E'],
-    lead: 'A5/2 A5/2 C6/2 A5/2 E6/4 D6/4  C6/2 B5/2 A5/2 G5/2 A5/8  F5/2 A5/2 C6/2 F6/2 E6/4 C6/4  D6/2 B5/2 G5/2 B5/2 D6/8  A5/2 E6/2 A6/4 G6/2 E6/2 C6/4  B5/2 C6/2 D6/2 E6/2 A5/8  G#5/2 B5/2 E6/4 D6/2 B5/2 G#5/4  E5/4 G#5/4 B5/4 E6/4',
-    lead_wave: 'square',
-    lead_vol: 0.05,
-    arp: 'up',
-    arp_vol: 0.018,
-    bass: 'drive',
-    bass_vol: 0.11,
-    kick: 'x...x...x...x...',
-    snare: '....x.......x..x',
-    hat: '..x...x...x...x.',
-    drum_vol: 0.8,
+    // ランサムウェア・対戦の終わりぎわ
+    bpm: 148,
+    div: 4,
+    chords: ['Cm7', 'Cm7', 'AbM7', 'G7', 'Cm7', 'Fm7', 'AbM7', 'G7'],
+    parts: [
+      {
+        inst: 'mute',
+        vol: 0.075,
+        seq: 'C5/2 Eb5/2 D5/2 C5/2 G4/4 C5/4  Eb5/4 D5/2 C5/2 B4/8  C5/2 Eb5/2 Ab5/2 G5/2 Eb5/4 C5/4  B4/4 D5/4 G5/4 F5/4  G5/2 F5/2 Eb5/2 D5/2 C5/4 Eb5/4  F5/4 Eb5/2 D5/2 C5/8  Ab5/4 G5/4 Eb5/4 C5/4  B4/8 G5/8',
+      },
+      { inst: 'bass', vol: 0.22, riff: '0.0.2.0.3.0.2.1.' },
+      { inst: 'pluck', vol: 0.055, comp: '..x...x...x..x..' },
+      { inst: 'kick', vol: 0.8, pat: 'x...x...x...x...' },
+      { inst: 'snap', vol: 1, pat: '....x.......x..x' },
+      { inst: 'ride', vol: 0.7, pat: 'x.xxx.x.x.xxx.x.' },
+    ],
   },
   ending: {
-    bpm: 92,
-    chords: ['C', 'G', 'Am', 'Em', 'F', 'C', 'F', 'G'],
-    lead: 'E5/4 G5/4 C6/8  B5/4 D6/4 G5/8  C6/4 E6/4 A5/8  B5/4 G5/4 E5/8  A5/4 C6/4 F6/8  E6/4 D6/4 C6/8  A5/4 C6/4 D6/4 F6/4  E6/8 D6/8',
-    lead_wave: 'triangle',
-    lead_vol: 0.11,
-    arp: 'slow',
-    arp_vol: 0.02,
-    bass: 'half',
-    bass_vol: 0.08,
-    kick: 'x...............',
-    snare: '',
-    hat: '........x.......',
-    drum_vol: 0.35,
+    // 結果:おつかれさまの帰り道
+    bpm: 106,
+    div: 3,
+    chords: ['FM7', 'Dm7', 'Gm7', 'C7', 'Am7', 'D7', 'Gm7', 'C7'],
+    parts: [
+      {
+        inst: 'mute',
+        vol: 0.075,
+        seq: 'A4/2 C5/1 F5/6 E5/3  D5/2 F5/1 A5/6 ./3  Bb5/3 A5/2 G5/1 D5/3 F5/3  E5/9 ./3  E5/2 G5/1 C6/3 B5/2 A5/1 G5/3  F#5/6 A5/3 D5/3  Bb4/2 D5/1 G5/3 F5/3 D5/3  E5/3 F5/9',
+      },
+      { inst: 'vibe', vol: 0.055, comp: 'x....x...x..' },
+      { inst: 'bass', vol: 0.2, walk: true },
+      { inst: 'ride', vol: 0.8, pat: 'x..x.xx..x.x' },
+      { inst: 'snap', vol: 0.8, pat: '...x.....x..' },
+    ],
   },
 };
-const BGM = { name: null, mul: 1, song: null, step: 0, t: 0, timer: null, out: null, level: 1, noise: null, pulse: {} };
+const BGM = { name: null, mul: 1, song: null, step: 0, t: 0, timer: null, out: null, level: 1, noise: null };
 const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const CHORD = { m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], M7: [0, 4, 7, 11], h: [0, 3, 6, 10] }; // h:ハーフディミニッシュ
 function bgmOn() {
   return store.get('bgm', true);
 }
-function hzOf(semi, oct) {
-  return 440 * Math.pow(2, ((oct + 1) * 12 + semi - 69) / 12);
-}
-function noteHz(n) {
-  const m = /^([A-G])(#|b)?(\d)$/.exec(n);
-  if (!m) return null;
-  return hzOf(SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), +m[3]);
-}
-function chordTones(c) {
-  const m = /^([A-G])(#|b)?(m?)$/.exec(c),
-    r = SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-  return [r, r + (m[3] ? 3 : 4), r + 7];
+const semiOf = (n, a) => SEMI[n] + (a === '#' ? 1 : a === 'b' ? -1 : 0);
+const hzOf = midi => 440 * Math.pow(2, (midi - 69) / 12);
+function chordNotes(c) {
+  const m = /^([A-G])(#|b)?(m7|M7|7|h)$/.exec(c),
+    r = semiOf(m[1], m[2]);
+  return CHORD[m[3]].map(x => r + x);
 }
 function compileSong(name) {
   const S = SONGS[name],
-    steps = S.chords.length * 16,
-    ev = Array.from({ length: steps }, () => []);
-  let pos = 0;
-  for (const tok of S.lead.trim().split(/\s+/)) {
-    const [n, len] = tok.split('/');
-    const hz = n === '.' ? null : noteHz(n);
-    if (hz) ev[pos].push({ wave: S.lead_wave, hz, len: +len, vol: S.lead_vol });
-    pos += +len;
+    bar = S.div * 4,
+    steps = S.chords.length * bar,
+    ev = Array.from({ length: steps }, () => []),
+    add = (i, inst, midi, len, vol) => ev[i].push({ inst, hz: midi === null ? 0 : hzOf(midi), len, vol });
+  for (const p of S.parts) {
+    if (p.seq) {
+      // メロディ
+      let pos = 0;
+      for (const tok of p.seq.trim().split(/\s+/)) {
+        const [n, len] = tok.split('/'),
+          m = /^([A-G])(#|b)?(\d)$/.exec(n);
+        if (m) add(pos, p.inst, (+m[3] + 1) * 12 + semiOf(m[1], m[2]), +len, p.vol);
+        pos += +len;
+      }
+      continue;
+    }
+    S.chords.forEach((c, b) => {
+      const n = chordNotes(c),
+        b0 = b * bar,
+        low = 36 + n[0]; // ベースは低いドの上
+      if (p.walk) {
+        // 歩くベース:根音 → 3度か7度 → 5度 → 次の和音の半音となり
+        const nx = 36 + chordNotes(S.chords[(b + 1) % S.chords.length])[0],
+          up = b % 2 === 0;
+        [low, low + (up ? n[1] - n[0] : 12), low + (up ? 7 : n[3] - n[0]), nx + (nx > low + 5 ? -1 : 1)].forEach((m, i) =>
+          add(b0 + i * S.div, p.inst, m, S.div, p.vol)
+        );
+      } else if (p.riff) {
+        // 数字は和音の何番目の音か
+        for (let i = 0; i < bar; i++) if (p.riff[i] !== '.') add(b0 + i, p.inst, (p.oct ? (p.oct + 1) * 12 : 36) + n[+p.riff[i]], 2, p.vol);
+      } else if (p.comp) {
+        // 和音をそっと入れる(根音はベースにまかせる)
+        for (let i = 0; i < bar; i++) if (p.comp[i] === 'x') for (const m of n.slice(1)) add(b0 + i, p.inst, 60 + (m % 12), 2, p.vol * 0.7);
+      } else for (let i = 0; i < bar; i++) if (p.pat[i] === 'x') add(b0 + i, p.inst, null, 1, p.vol);
+    });
   }
-  S.chords.forEach((c, bar) => {
-    const [r, t, f] = chordTones(c),
-      b0 = bar * 16;
-    const arp = {
-      up: [
-        [r, 4],
-        [t, 4],
-        [f, 4],
-        [r, 5],
-      ],
-      updown: [
-        [r, 4],
-        [t, 4],
-        [f, 4],
-        [r, 5],
-        [f, 4],
-        [t, 4],
-      ],
-      slow: [
-        [r, 4],
-        [t, 4],
-        [f, 4],
-        [t, 4],
-      ],
-    }[S.arp];
-    const al = S.arp === 'slow' ? 2 : 1;
-    for (let i = 0, k = 0; i < 16; i += al, k++) {
-      const [sm, o] = arp[k % arp.length];
-      ev[b0 + i].push({ wave: 'square', hz: hzOf(sm, o), len: al, vol: S.arp_vol });
-    }
-    const bass = {
-      half: [
-        [r, 3, 8],
-        [f, 2, 8],
-      ],
-      bounce: [
-        [r, 3, 2],
-        [r, 3, 2],
-        [f, 2, 2],
-        [r, 3, 2],
-        [r, 3, 2],
-        [r, 3, 2],
-        [f, 2, 2],
-        [t, 2, 2],
-      ],
-      drive: [
-        [r, 2, 2],
-        [r, 3, 2],
-        [r, 2, 2],
-        [r, 3, 2],
-        [r, 2, 2],
-        [r, 3, 2],
-        [r, 2, 2],
-        [r, 3, 2],
-      ],
-    }[S.bass];
-    let bp = 0;
-    for (const [sm, o, len] of bass) {
-      ev[b0 + bp].push({ wave: 'triangle', hz: hzOf(sm, o), len, vol: S.bass_vol });
-      bp += len;
-    }
-    for (let i = 0; i < 16; i++) for (const d of ['kick', 'snare', 'hat']) if ((S[d] || '')[i] === 'x') ev[b0 + i].push({ drum: d, vol: S.drum_vol });
-  });
-  return { bpm: S.bpm, steps, ev };
+  return { bpm: S.bpm, div: S.div, steps, ev };
 }
-function pulseWave(duty) {
-  if (BGM.pulse[duty]) return BGM.pulse[duty];
-  const n = 32,
-    re = new Float32Array(n),
-    im = new Float32Array(n);
-  for (let k = 1; k < n; k++) im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
-  return (BGM.pulse[duty] = actx.createPeriodicWave(re, im));
-}
-function bgmVoice(e, t, dur) {
-  const o = actx.createOscillator(),
-    g = actx.createGain();
-  if (e.wave === 'pulse25') o.setPeriodicWave(pulseWave(0.25));
-  else o.type = e.wave === 'pulse50' ? 'square' : e.wave;
-  o.frequency.value = e.hz;
+// 音を1つ鳴らす。attack で立ち上がって、dur で消える
+function voice(type, hz, t, dur, vol, o = {}) {
+  const osc = actx.createOscillator(),
+    g = actx.createGain(),
+    at = o.at || 0.004;
+  let n = osc;
+  osc.type = type;
+  osc.frequency.setValueAtTime(o.from || hz, t);
+  if (o.from) osc.frequency.exponentialRampToValueAtTime(hz, t + (o.slide || 0.05));
+  if (o.vib) {
+    const l = actx.createOscillator(),
+      lg = actx.createGain();
+    l.frequency.value = 5.2;
+    lg.gain.setValueAtTime(0, t);
+    lg.gain.linearRampToValueAtTime(hz * 0.006, t + 0.35);
+    l.connect(lg).connect(osc.frequency);
+    l.start(t);
+    l.stop(t + dur + 0.05);
+  }
+  if (o.lp) {
+    const f = actx.createBiquadFilter();
+    f.type = o.ft || 'lowpass';
+    f.frequency.value = o.lp;
+    f.Q.value = o.q || 0.7;
+    n = osc.connect(f);
+  }
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(e.vol, t + 0.006);
-  g.gain.setValueAtTime(e.vol, t + Math.max(0.01, dur - 0.04));
-  g.gain.linearRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(BGM.out);
-  o.start(t);
-  o.stop(t + dur + 0.02);
+  g.gain.linearRampToValueAtTime(vol, t + at);
+  if (o.hold) {
+    g.gain.setValueAtTime(vol, t + Math.max(at, dur - 0.06));
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  } else g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(g).connect(BGM.out);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
 }
-function bgmDrum(kind, t, vol) {
-  if (kind === 'kick') {
-    const o = actx.createOscillator(),
-      g = actx.createGain();
-    o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(45, t + 0.11);
-    g.gain.setValueAtTime(0.35 * vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-    o.connect(g).connect(BGM.out);
-    o.start(t);
-    o.stop(t + 0.15);
-    return;
-  }
+function hiss(t, dur, vol, type, freq, q) {
   if (!BGM.noise) {
     const b = actx.createBuffer(1, actx.sampleRate, actx.sampleRate),
       d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     BGM.noise = b;
   }
-  const src = actx.createBufferSource(),
+  const s = actx.createBufferSource(),
     f = actx.createBiquadFilter(),
-    g = actx.createGain(),
-    len = kind === 'snare' ? 0.12 : 0.035;
-  src.buffer = BGM.noise;
-  f.type = 'highpass';
-  f.frequency.value = kind === 'snare' ? 1500 : 7000;
-  g.gain.setValueAtTime((kind === 'snare' ? 0.14 : 0.05) * vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + len);
-  src.connect(f).connect(g).connect(BGM.out);
-  src.start(t, Math.random() * 0.5);
-  src.stop(t + len + 0.01);
+    g = actx.createGain();
+  s.buffer = BGM.noise;
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q || 0.7;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(BGM.out);
+  s.start(t, Math.random() * 0.5);
+  s.stop(t + dur + 0.02);
 }
+const INST = {
+  vibe: (e, t) => {
+    voice('sine', e.hz, t, 1.3, e.vol);
+    voice('sine', e.hz * 4, t, 0.35, e.vol * 0.28);
+  }, // ビブラフォン
+  mute: (e, t, d) =>
+    voice('sawtooth', e.hz, t, d, e.vol, { from: e.hz * 0.97, at: 0.03, lp: 1500, ft: 'bandpass', q: 0.9, vib: d > 0.35, hold: true }), // 弱音器をつけたトランペット
+  bass: (e, t, d) => {
+    voice('triangle', e.hz, t, d + 0.15, e.vol, { from: e.hz * 1.04 });
+    voice('sawtooth', e.hz, t, 0.16, e.vol * 0.35, { lp: 900 });
+  }, // ウッドベース(小さいスピーカーでも聞こえるように、指ではじく音を足す)
+  pluck: (e, t) => voice('triangle', e.hz, t, 0.22, e.vol * 1.4, { lp: 2200 }),
+  kick: (e, t) => voice('sine', 48, t, 0.16, 0.3 * e.vol, { from: 120, slide: 0.08 }),
+  ride: (e, t) => hiss(t, 0.09, 0.035 * e.vol, 'highpass', 7500),
+  snap: (e, t) => {
+    hiss(t, 0.05, 0.16 * e.vol, 'bandpass', 2100, 2.5);
+    hiss(t + 0.012, 0.07, 0.12 * e.vol, 'bandpass', 1500, 2);
+  },
+  tick: (e, t) => voice('sine', 2300, t, 0.035, 0.07 * e.vol),
+  tock: (e, t) => voice('sine', 1500, t, 0.045, 0.08 * e.vol),
+};
 function bgmTick() {
   if (!actx || !BGM.song) return;
-  const sd = 60 / (BGM.song.bpm * BGM.mul) / 4;
+  const sd = 60 / (BGM.song.bpm * BGM.mul) / BGM.song.div;
   if (BGM.t < actx.currentTime) BGM.t = actx.currentTime + 0.02; // 遅れたら追いつく(タブを戻したときなど)
   while (BGM.t < actx.currentTime + 0.15) {
-    for (const e of BGM.song.ev[BGM.step]) e.drum ? bgmDrum(e.drum, BGM.t, e.vol) : bgmVoice(e, BGM.t, e.len * sd * 0.92);
+    for (const e of BGM.song.ev[BGM.step]) INST[e.inst](e, BGM.t, e.len * sd * 0.95);
     BGM.t += sd;
     BGM.step = (BGM.step + 1) % BGM.song.steps;
   }
 }
 function bgmLevel(x) {
   BGM.level = x;
-  if (BGM.out) BGM.out.gain.setTargetAtTime(bgmOn() ? 0.9 * x : 0, actx.currentTime, 0.08);
+  if (BGM.out) BGM.out.gain.setTargetAtTime(bgmOn() ? 1.25 * x : 0, actx.currentTime, 0.08);
 }
 function bgmPlay(name, mul = 1) {
   if (!actx) return;
@@ -1011,14 +1044,6 @@ function bgmPlay(name, mul = 1) {
     BGM.t = actx.currentTime + 0.06;
   }
   if (!BGM.timer) BGM.timer = setInterval(bgmTick, 25);
-}
-function bgmStop() {
-  BGM.name = null;
-  BGM.song = null;
-  if (BGM.timer) {
-    clearInterval(BGM.timer);
-    BGM.timer = null;
-  }
 }
 
 // ---------------- 文字入りテクスチャ(ブロックの「課題」など) ----------------
@@ -1993,10 +2018,11 @@ function music() {
   const m = G.mode;
   if (idle() || m === 'lobby') bgmPlay('title');
   else if (m === 'result' || m === 'netres') bgmPlay('ending');
-  else if (G.net) bgmPlay(N.S && N.S.end - srv() < 45e3 ? 'boss' : 'stage');
+  else if (G.net) bgmPlay(N.S && N.S.end - srv() < 45e3 ? 'boss' : N.S && N.S.me.team === 'atk' ? 'attack' : 'stage');
+  else if (m === 'meeting') bgmPlay('meeting');
   else if (G.incs.some(i => i.em)) bgmPlay('boss');
   else bgmPlay('stage', L().dur - G.t < 45 ? 1.15 : 1);
-  bgmLevel(['meeting', 'notes', 'pause', 'explain'].includes(m) ? 0.35 : 0.8);
+  bgmLevel(['notes', 'pause', 'explain'].includes(m) ? 0.35 : 0.8);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -2391,7 +2417,7 @@ const GAMES = {
         if (Math.random() < 0.3) tone(300 + v * 500, 300 + v * 500, 0.04, 'sine', 0.06);
       }
       b.firstChild.style.width = Math.min(100, v * 100) + '%';
-      b.lastChild.textContent = on ? `更新中 ${Math.min(100, Math.floor(v * 100))}%` : T.label;
+      b.lastChild.textContent = on ? `${T.doing || '更新中'} ${Math.min(100, Math.floor(v * 100))}%` : T.label;
       if (v >= 1) {
         end = true;
         clearInterval(iv);
@@ -2997,6 +3023,21 @@ function openSettings() {
 // お知らせ。新しいものを上に足す。id を大きくすると、ホームに「!」が出る
 const NEWS = [
   {
+    id: 3,
+    date: '2026/12/22',
+    title: '攻撃の方法が6つになりました',
+    items: [
+      '「委託先からの侵入」と「AIの声まね電話」を追加。それぞれの備えと対処もあります',
+      '方法ごとに、長所・短所と鍵あけのミニゲームが変わりました',
+    ],
+  },
+  {
+    id: 2,
+    date: '2026/12/22',
+    title: 'BGMが新しくなりました',
+    items: ['ダレモレだけのジャズ風の曲、全6曲', '攻撃側と緊急会議には、専用の曲がつきました'],
+  },
+  {
     id: 1,
     date: '2026/12/22',
     title: 'ダレモレ ができました',
@@ -3509,64 +3550,64 @@ function makeRoomServer(KV, withLock, uuid) {
     AWAY = 15000,
     MAX_EV = 60;
   // 調整用の数字(秒は T の中だけ。ほかはミリ秒に直して使う)
-  const T = {
-    game: 240,
-    ready: 6,
-    search: 12,
-    steal: 24,
-    auto: 32,
-    prep: 50,
-    watch: 25,
-    guard: 14,
-    isoFree: 18,
-    report: 30,
-    decoy: 25,
-    decoyCd: 35,
-    kick: 9,
-    kickCd: 14,
-  };
+  const T = { game: 240, ready: 6, search: 12, prep: 50, watch: 25, guard: 14, isoFree: 18, report: 30, decoy: 25, decoyCd: 35, kick: 9, kickCd: 14 };
   // 人数ごとの被害の増えやすさ(CPUどうしで何百回も対戦させて、勝率が半々に近づくように決めた)
   const BAL = {
-    '1v1': 0.61,
-    '2v2': 0.61,
-    '3v3': 1.1,
-    '4v4': 2.4,
-    '2v1': 2.3,
-    '1v2': 0.43,
-    '3v1': 2.6,
+    '1v1': 0.5,
+    '2v2': 0.53,
+    '3v3': 0.8,
+    '4v4': 2.2,
+    '2v1': 2,
+    '1v2': 0.38,
+    '3v1': 4,
     '1v3': 0.35,
-    '3v2': 2.2,
-    '2v3': 0.46,
-    '4v2': 2.2,
-    '2v4': 0.42,
+    '3v2': 2,
+    '2v3': 0.43,
+    '4v2': 4,
+    '2v4': 0.41,
   };
   const RATE = 0.62,
     ISO_RATE = 0.12,
     RANSOM_HIT = 5,
     WRONG_HIT = 2;
-  // 部屋の端末(x,z は立つ場所。index.html の STATIONS と合わせてある)。prep:そこでできる「備え」
+  // 部屋の端末(x,z は立つ場所。index.html の STATIONS と合わせてある)。preps:そこでできる「備え」
   const ROOMS = {
-    gate: { name: '受付', x: -13.6, z: -9.1, d: -16.5, prep: 'usb' },
-    sales: { name: '営業部', x: -8.6, z: -9.1, d: -5.5, prep: 'least' },
-    server: { name: 'サーバー室', x: 13.6, z: -9.1, d: 16.5, prep: 'patch' },
-    acct: { name: '経理部', x: -13.6, z: 5.05, d: -16.5, prep: 'mfa' },
-    rest: { name: '休憩室', x: -8.6, z: 5.05, d: -5.5, prep: 'train' },
-    dev: { name: '開発部', x: 8.6, z: 5.05, d: 5.5, prep: 'watch' },
-    docs: { name: '資料室', x: 13.6, z: 5.05, d: 16.5, prep: 'backup' },
+    gate: { name: '受付', x: -13.6, z: -9.1, d: -16.5, preps: ['usb', 'vendor'] },
+    sales: { name: '営業部', x: -8.6, z: -9.1, d: -5.5, preps: ['least', 'call'] },
+    server: { name: 'サーバー室', x: 13.6, z: -9.1, d: 16.5, preps: ['patch'] },
+    acct: { name: '経理部', x: -13.6, z: 5.05, d: -16.5, preps: ['mfa'] },
+    rest: { name: '休憩室', x: -8.6, z: 5.05, d: -5.5, preps: ['train'] },
+    dev: { name: '開発部', x: 8.6, z: 5.05, d: 5.5, preps: ['watch'] },
+    docs: { name: '資料室', x: 13.6, z: 5.05, d: 16.5, preps: ['backup'] },
   };
   const MEET = { x: 4.6, z: -4.4, d: 5.5 },
     START = { def: { x: 0, z: 0.5 }, atk: { x: -20, z: 0.5 } };
+  // 入りこむ方法。by:防げる備え / steal:何秒後に持ち出しが始まるか / auto:何秒後に外から知らされるか / rate:被害の増えやすさ
+  // hit:入った瞬間の被害(%) / spread:何秒後にとなりの部屋へ広がるか / quiet:ログの監視に引っかからない / work:CPUの鍵あけの秒数
   const TECH = {
-    phish: { name: 'フィッシング', by: 'train' },
-    pass: { name: 'パスワードの使い回し', by: 'mfa' },
-    vuln: { name: 'VPN機器の弱点', by: 'patch' },
-    usb: { name: 'USBメモリ', by: 'usb' },
+    phish: { name: 'フィッシング', by: 'train', steal: 14, auto: 24, rate: 1.3, work: 6 },
+    pass: { name: 'パスワードの使い回し', by: 'mfa', steal: 24, auto: 48, rate: 0.8, work: 9 },
+    vuln: { name: 'VPN機器の弱点', by: 'patch', steal: 28, auto: 36, rate: 1.5, work: 13 },
+    usb: { name: 'USBメモリ', by: 'usb', steal: 24, auto: 34, rate: 0.9, spread: 20, work: 9 },
+    supply: { name: '委託先からの侵入', by: 'vendor', steal: 24, auto: 38, rate: 0.9, quiet: true, work: 10 },
+    voice: { name: 'AIの声まね電話', by: 'call', steal: 26, auto: 24, rate: 0.9, hit: 4, work: 9 },
   };
+  const NEXT = {
+    gate: ['sales', 'acct'],
+    sales: ['gate', 'rest'],
+    server: ['docs'],
+    acct: ['gate', 'rest'],
+    rest: ['acct', 'sales', 'dev'],
+    dev: ['rest', 'docs'],
+    docs: ['dev', 'server'],
+  }; // となりの部屋
   const PREPS = {
     train: 'メール訓練',
     mfa: '多要素認証',
     patch: '更新',
     usb: 'USBの制限',
+    vendor: '委託先の確認',
+    call: '折り返し電話',
     least: '最小権限',
     watch: 'ログの監視',
     backup: 'バックアップ',
@@ -3709,7 +3750,8 @@ function makeRoomServer(KV, withLock, uuid) {
     let v = 0;
     Object.keys(r.rooms).forEach(k => {
       const R = r.rooms[k];
-      if (R.st === 'in' && t >= R.t0 + T.steal * 1000) v += RATE * (R.ransom ? 1.4 : 1) * (on(r, 'least', t) ? 0.5 : 1);
+      if (R.st === 'in' && t >= R.t0 + TECH[R.entry].steal * 1000)
+        v += RATE * TECH[R.entry].rate * (R.ransom ? 1.4 : 1) * (on(r, 'least', t) ? 0.5 : 1);
       if ((R.st === 'iso' || R.st === 'fix') && t >= R.tIso + T.isoFree * 1000) v += ISO_RATE;
     }); // 止めたままだと、仕事も止まる
     return v * r.k * (r.report > t ? 0.7 : 1);
@@ -3746,7 +3788,17 @@ function makeRoomServer(KV, withLock, uuid) {
     r.log[R.log].tFound = t;
   }
 
+  function breakIn(r, k, entry, t, spread) {
+    r.log.push({ room: k, entry: entry, t0: t, spread: !!spread });
+    r.rooms[k] = { st: 'in', entry: entry, t0: t, guard: 0, decoy: 0, log: r.log.length - 1, spread: !!spread };
+    if (on(r, 'watch', t) && !TECH[entry].quiet) {
+      found(r, k, t);
+      ev(r, 'def', 'alert', `${ROOMS[k].name}:監視していたログに、あやしい動き`, k);
+    }
+  }
+
   // ---- 時間がたって起きること(だれかの通信のついでに進める) ----
+  const spreads = (R, t) => R.st === 'in' && !R.spread && TECH[R.entry].spread && t >= R.t0 + TECH[R.entry].spread * 1000;
   function due(r, t) {
     return (
       r.status === 'playing' &&
@@ -3754,7 +3806,7 @@ function makeRoomServer(KV, withLock, uuid) {
         dmgAt(r, t) >= 100 ||
         Object.keys(r.rooms).some(k => {
           const R = r.rooms[k];
-          return (R.st === 'in' && !R.found && t >= R.t0 + T.auto * 1000) || (R.decoy && t >= R.decoy);
+          return (R.st === 'in' && !R.found && t >= R.t0 + TECH[R.entry].auto * 1000) || spreads(R, t) || (R.decoy && t >= R.decoy);
         }) ||
         r.players.some(p => p.bot && !p.left && (!p.plan || t >= p.plan.t1)))
     );
@@ -3764,7 +3816,17 @@ function makeRoomServer(KV, withLock, uuid) {
     settle(r, t);
     Object.keys(r.rooms).forEach(k => {
       const R = r.rooms[k];
-      if (R.st === 'in' && !R.found && t >= R.t0 + T.auto * 1000) {
+      if (spreads(R, t)) {
+        // USB:となりの部屋へ広がる(1回だけ)
+        const q = pick(NEXT[k].filter(n => r.rooms[n].st === 'safe' && !(r.rooms[n].guard > t)));
+        R.spread = true;
+        if (on(r, TECH[R.entry].by, t)) ev(r, 'atk', 'bad', `「${PREPS[TECH[R.entry].by]}」があって、となりへ広がらなかった`, k);
+        else if (q) {
+          breakIn(r, q, R.entry, t, true);
+          ev(r, 'atk', 'good', `${ROOMS[k].name}から${ROOMS[q].name}へ広がった`, q);
+        }
+      }
+      if (R.st === 'in' && !R.found && t >= R.t0 + TECH[R.entry].auto * 1000) {
         found(r, k, t);
         ev(r, 'def', 'alert', `${ROOMS[k].name}:外の人からの連絡で、情報が漏れていると分かった`, k);
       }
@@ -3810,14 +3872,10 @@ function makeRoomServer(KV, withLock, uuid) {
           ev(r, 'atk', 'bad', `${N}:${H.name}は「${PREPS[H.by]}」で止められた`, k);
           return done(6, { result: 'blocked', by: H.by });
         }
-        r.log.push({ room: k, entry: a.arg, t0: t });
-        r.rooms[k] = { st: 'in', entry: a.arg, t0: t, guard: 0, decoy: 0, log: r.log.length - 1 };
+        breakIn(r, k, a.arg, t);
         S.hack++;
+        if (H.hit) r.dmg = Math.min(100, r.dmg + H.hit * r.k);
         ev(r, 'atk', 'good', `${N}に${H.name}で入りこんだ`, k);
-        if (on(r, 'watch', t)) {
-          found(r, k, t);
-          ev(r, 'def', 'alert', `${N}:監視していたログに、あやしい動き`, k);
-        }
         return done(6, { result: 'ok' });
       }
       if (a.kind === 'ransom' && R) {
@@ -3830,7 +3888,7 @@ function makeRoomServer(KV, withLock, uuid) {
         r.log[R.log].ransom = true;
         ev(r, 'def', 'alert', `${N}:ファイルが暗号化された!${safe ? 'バックアップがあるので被害は小さい' : ''}`, k);
         ev(r, 'atk', 'good', `${N}を暗号化した${safe ? '(バックアップがあって効きめは小さい)' : ''}`, k);
-        return done(8, { result: 'ok' });
+        return done(8, { result: 'ok', weak: safe });
       }
       if (a.kind === 'decoy' && R) {
         if (r.decoyAt > t) return { result: 'cool' };
@@ -3859,7 +3917,7 @@ function makeRoomServer(KV, withLock, uuid) {
     };
     if (a.kind === 'check' && R) return done(1, { result: look() });
     if (a.kind === 'prep' && R) {
-      const q = ROOMS[k].prep;
+      const q = ROOMS[k].preps.indexOf(a.arg) >= 0 ? a.arg : ROOMS[k].preps[0];
       r.prep[q] = t + (q === 'watch' ? T.watch : T.prep) * 1000;
       S.prep++;
       ev(r, 'def', 'good', `「${PREPS[q]}」の備えができた`, k);
@@ -3871,7 +3929,7 @@ function makeRoomServer(KV, withLock, uuid) {
         look();
         return done(4, { result: 'decoy' });
       }
-      if (R.st !== 'in') return { result: 'taken' };
+      if (R.st !== 'in') return { result: R.st === 'safe' ? 'gone' : 'taken' };
       found(r, k, t);
       Object.assign(R, { st: 'iso', tIso: t, evid: a.arg !== 'power' });
       r.log[R.log].tIso = t;
@@ -3954,7 +4012,10 @@ function makeRoomServer(KV, withLock, uuid) {
         safe = ks.filter(k => r.rooms[k].st === 'safe' && r.rooms[k].guard < t + 3000);
       if (rs.length && Math.random() < 0.18) return go('ransom', pick(rs), '', 4);
       if (safe.length && r.decoyAt < t && Math.random() < 0.15) return go('decoy', pick(safe), '', 2);
-      if (safe.length) return go('hack', pick(safe), pick(Object.keys(TECH)), rnd(8, 12));
+      if (safe.length) {
+        const e = pick(Object.keys(TECH));
+        return go('hack', pick(safe), e, TECH[e].work + rnd(0, 3));
+      }
       p.plan = { from, to: from, t0: t, tA: t, t1: t + 2500 };
       return;
     }
@@ -3970,8 +4031,12 @@ function makeRoomServer(KV, withLock, uuid) {
       return go('fix', k, Math.random() < 0.8 ? r.rooms[k].entry : pick(Object.keys(TECH)), rnd(6, 8));
     }
     if (by('fix').length) return go('restore', near(by('fix')), '', on(r, 'backup', t) ? 4 : 6);
-    const weak = ks.filter(k => !on(r, ROOMS[k].prep, t + 8000));
-    if (weak.length && Math.random() < 0.6) return go('prep', near(weak), '', rnd(6, 9));
+    const lack = k => ROOMS[k].preps.filter(q => !on(r, q, t + 8000)),
+      weak = ks.filter(k => lack(k).length);
+    if (weak.length && Math.random() < 0.6) {
+      const k = near(weak);
+      return go('prep', k, pick(lack(k)), rnd(6, 9));
+    }
     if (ks.length) return go('check', pick(ks), '', 2.5);
     p.plan = { from, to: from, t0: t, tA: t, t1: t + 2000 };
   }
@@ -4003,7 +4068,7 @@ function makeRoomServer(KV, withLock, uuid) {
       };
     Object.keys(r.rooms || {}).forEach(k => {
       const R = r.rooms[k];
-      if (!def || over) o.rooms[k] = { st: R.st, t0: R.t0, ransom: !!R.ransom, guard: R.guard, decoy: R.decoy, found: !!R.found };
+      if (!def || over) o.rooms[k] = { st: R.st, entry: R.entry, t0: R.t0, ransom: !!R.ransom, guard: R.guard, decoy: R.decoy, found: !!R.found };
       else if (R.decoy > t) o.rooms[k] = { st: 'in', ransom: false };
       else if (R.st === 'in' && !R.found) o.rooms[k] = { st: 'safe' };
       else o.rooms[k] = { st: R.st, ransom: !!R.ransom, clue: R.st === 'iso' ? (R.evid ? R.entry : '') : undefined };
@@ -4191,7 +4256,7 @@ function makeRoomServer(KV, withLock, uuid) {
           decoyAt: 0,
           win: null,
           tEnd: 0,
-          k: BAL[D + 'v' + A] || (D >= A ? 2.2 : 0.4),
+          k: BAL[D + 'v' + A] || (D >= A ? 2.2 : 0.35),
         });
         r.players.forEach(q => {
           q.stat = zeroStat();
@@ -4330,38 +4395,92 @@ const NR = LOCAL.ROOMS,
   TEAM = { def: '防御側', atk: '攻撃側' },
   TCOL = { def: '#0072B2', atk: '#b84300' };
 const TECHS = {
-  // measure:正しい再発防止 / clue:記録に残る手がかり
+  // good・ng:攻撃側から見た長所と短所 / game:鍵あけ / measure:正しい再発防止 / clue:記録に残る手がかり
   phish: {
-    name: 'フィッシング',
-    weak: 'メール訓練',
+    good: '持ち出しが早い',
+    ng: '見つかりやすい',
+    game: { type: 'timing', q: '印が「ここ」に入ったら押そう' },
     clue: '「至急」というメールのリンクを開いた直後に始まっている',
     measure: 'にせメールを全員の受信箱から消し、入力した人のパスワードを変える',
     learn: 'メールの入口は、人の注意と、早い報告でふさぐ。開いてしまった人を責めないと、報告が早くなる。',
   },
   pass: {
-    name: 'パスワードの使い回し',
-    weak: '多要素認証',
+    good: 'なかなか気づかれない',
+    ng: '被害はゆっくり',
+    game: { type: 'keyhole', q: '見本と同じ形の鍵を選ぼう' },
     clue: '深夜に、別のサイトで漏れたものと同じパスワードでログインされている',
     measure: '使い回しをやめて、多要素認証を入れる',
     learn: '正しいパスワードで入られると気づきにくい。多要素認証があれば、パスワードだけでは入れない。',
   },
   vuln: {
-    name: 'VPN機器の弱点',
-    weak: '更新',
+    good: '被害がとても大きい',
+    ng: '鍵あけも持ち出しも時間がかかる',
+    game: { type: 'echo', q: '同じ順番で押そう', n: 5 },
     clue: '先月から更新のお知らせが来ていたVPN機器を通って入られている',
     measure: 'VPN機器を更新して、弱点をふさぐ',
     learn: '外とつながる機器は、いちばん先に更新する。使っていない機器は外しておく。',
   },
   usb: {
-    name: 'USBメモリ',
-    weak: 'USBの制限',
+    good: '20秒でとなりの部屋へ広がる',
+    ng: '被害はゆっくり',
+    game: { type: 'charge', q: '長押しして、「ここ」で離そう' },
     clue: 'USBを挿した1分後に、知らないプログラムが動いている',
     measure: 'USBを回収して、使える機器を制限する',
-    learn: '持ち主の分からないUSBは挿さない。会社が認めた機器だけ使えるようにする。',
+    learn: '持ち主の分からないUSBは挿さない。1台に挿しただけで、つながっているほかのPCへ広がることがある。',
+  },
+  supply: {
+    good: '「ログの監視」に引っかからない',
+    ng: 'とくに速くはない',
+    game: { type: 'chain', q: 'つながりの順に押そう' },
+    clue: '仕事をたのんでいる会社のIDで、ふだん使わない時間に入られている',
+    measure: '委託先のIDを止め、渡す権限を必要な分だけにして、委託先にも知らせる',
+    learn: '自分の会社だけ守っても、つながっている会社から入られることがある。IPAの2026年の10大脅威でも、委託先をねらう攻撃は2位。',
+  },
+  voice: {
+    good: '入った瞬間に被害が出る',
+    ng: '早めに気づかれる',
+    game: { type: 'tune', q: '見本と同じ高さにそろえよう' },
+    clue: '「社長の声」の電話を受けた人が、頼まれて名簿とパスワードを伝えている',
+    measure: '伝えたパスワードを変え、電話の頼みごとは、知っている番号にかけ直す決まりにする',
+    learn:
+      '声が本人にそっくりでも、AIで作れる。いったん切って、前から知っている番号にかけ直そう。警察も、電話は代表番号に折り返して確かめるようすすめている。',
   },
 };
+for (const k in TECHS) Object.assign(TECHS[k], LOCAL.TECH[k], { weak: LOCAL.PREPS[LOCAL.TECH[k].by] });
 const PREP_TASK = { train: 'phish', mfa: 'pass', patch: 'patch', usb: 'usb', least: 'cloud' };
+const PREPD = {
+  train: 'フィッシングを防ぐ',
+  mfa: 'パスワードの使い回しを防ぐ',
+  patch: 'VPN機器の弱点を防ぐ',
+  usb: 'USBメモリを防ぐ。広がるのも止める',
+  vendor: '委託先からの侵入を防ぐ',
+  call: 'AIの声まね電話を防ぐ',
+  least: '漏れる速さが半分になる',
+  watch: 'これから入ってくる侵入にすぐ気づき、攻撃側の場所も見える',
+  backup: '暗号化の被害をへらし、復旧が速くなる',
+};
 const NTASK = {
+  vendor: {
+    title: '委託先の確認',
+    type: 'toggles',
+    q: '仕事をたのんでいる会社の設定。正しく直そう',
+    items: [
+      ['会社のファイルをぜんぶ見られる', 1, 0, 'たのんだ仕事に必要な分だけ見せよう'],
+      ['人ごとに別々のIDを渡す', 0, 1, '同じIDをみんなで使うと、だれが入ったか分からない'],
+      ['仕事が終わった会社のIDも残しておく', 1, 0, '使わないIDは、入口になってしまう'],
+      ['事故が起きたら、すぐ知らせてもらう約束をする', 0, 1, '委託先の事故を早く知るほど、早く守れる'],
+    ],
+  },
+  call: {
+    title: '折り返し電話',
+    type: 'choice',
+    q: '社長とそっくりな声で「急いで顧客名簿を送って」と電話が来た。どうする?',
+    opts: [
+      ['いったん切って、社員名簿にある番号へかけ直す', 1],
+      ['声が社長なので、すぐに送る', 0, '声はAIでまねできる。声だけでは本人と分からない'],
+      ['電話の相手が言った番号へかけ直す', 0, 'その番号も、にせものかもしれない'],
+    ],
+  },
   watch: {
     title: 'ログの監視',
     type: 'spot',
@@ -4398,6 +4517,7 @@ const NTASK = {
   },
 };
 Object.assign(SRC, {
+  voice: ['警察庁 サイバー警察局便り(2025年12月)ボイスフィッシング', 'https://www.fsa.go.jp/news/r7/ginkou/20251205/01.pdf'],
   ipaInc: [
     'IPA 中小企業のためのセキュリティインシデント対応の手引き(2026年6月)',
     'https://www.ipa.go.jp/security/guide/sme/ug65p90000019cbk-att/sme_guideline_v4.0_app_incidenttebiki.pdf',
@@ -4522,8 +4642,8 @@ const PADS = [
   ['笛', '#8f3f73'],
 ];
 GAMES.echo = (T, B, done) => {
-  // 攻撃側の「鍵あけ」:音のならびをまねする
-  const seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+  // 攻撃側の「鍵あけ」(VPN):音のならびをまねする
+  const seq = Array.from({ length: T.n || 4 }, () => Math.floor(Math.random() * 4));
   let n = 0,
     open = false;
   const w = document.createElement('div');
@@ -4586,6 +4706,244 @@ GAMES.echo = (T, B, done) => {
     );
   }
   play(500);
+};
+
+// 入りこむ方法ごとの「鍵あけ」。本物のやり方ではなく、ただのミニゲーム
+const again = (n, max) => {
+  sfx.done();
+  $('tkMsg').textContent = `いいぞ! あと${max - n}回`;
+};
+const miss = t => {
+  sfx.hurt();
+  $('tkMsg').textContent = t;
+};
+const KEYHOLD = (b, go) => {
+  b.onpointerdown = e => {
+    try {
+      b.setPointerCapture(e.pointerId);
+    } catch (x) {}
+    go(true);
+  };
+  b.onpointerup = () => go(false);
+  b.onpointercancel = b.onblur = () => go(null);
+  b.onkeydown = e => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) go(true);
+    }
+  };
+  b.onkeyup = e => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      go(false);
+    }
+  };
+  b.oncontextmenu = e => e.preventDefault();
+};
+GAMES.timing = (T, B, done) => {
+  // フィッシング:動く印が「ここ」に入ったら押す
+  let x = 0,
+    v = 1.7,
+    n = 0,
+    z = 40,
+    end = false;
+  B.innerHTML = '<div class="track"><b>ここ</b><i></i></div>';
+  const t = B.firstChild,
+    set = () => {
+      z = rnd(20, 66);
+      t.firstChild.style.left = z + '%';
+    };
+  set();
+  mk(
+    'btn go',
+    '今だ! 押す',
+    () => {
+      if (end) return;
+      if (x >= z - 2 && x <= z + 22) {
+        if (++n >= 2) {
+          end = true;
+          done();
+        } else {
+          again(n, 2);
+          set();
+        }
+      } else miss('ずれた。もう一度');
+    },
+    B,
+    1
+  );
+  const iv = setInterval(() => {
+    if (!t.isConnected || end) return clearInterval(iv);
+    if (G.mode !== 'task') return;
+    x += v;
+    if (x > 100 || x < 0) {
+      v = -v;
+      x = Math.max(0, Math.min(100, x));
+    }
+    t.lastChild.style.left = x + '%';
+  }, 30);
+};
+const keyPic = h =>
+  `<svg viewBox="0 0 120 50" aria-hidden="true"><circle cx="20" cy="22" r="14" fill="none" stroke="#14212b" stroke-width="7"/><path d="M34 22h80" stroke="#14212b" stroke-width="7"/>${h.map((v, i) => `<rect x="${52 + i * 17}" y="22" width="10" height="${4 + v * 7}" fill="#14212b"/>`).join('')}</svg>`;
+GAMES.keyhole = (T, B, done) => {
+  // パスワード:見本と同じ形の鍵をさがす
+  let n = 0,
+    lock = false;
+  const draw = () => {
+    digits = [];
+    const all = new Set();
+    while (all.size < 6) all.add(Array.from({ length: 4 }, () => Math.floor(rnd(0, 4))).join(''));
+    const l = [...all],
+      a = pick(l);
+    B.innerHTML = `<div class="keyc" aria-label="見本 ${[...a].map(x => +x + 1).join(' ')}" role="img"><small>見本</small>${keyPic([...a].map(Number))}</div><div class="keys"></div>`;
+    l.forEach(k =>
+      mk(
+        'key',
+        keyPic([...k].map(Number)),
+        b => {
+          if (lock) return;
+          if (k !== a) {
+            b.disabled = true;
+            return miss('形がちがう。歯の長さをよく見よう');
+          }
+          if (++n >= 3) {
+            lock = true;
+            done();
+          } else {
+            again(n, 3);
+            draw();
+            focusTask();
+          }
+        },
+        B.lastChild,
+        1
+      ).setAttribute('aria-label', '鍵 ' + [...k].map(x => +x + 1).join(' '))
+    );
+  };
+  draw();
+};
+GAMES.charge = (T, B, done) => {
+  // USB:長押しして「ここ」で離す
+  let v = 0,
+    on = false,
+    n = 0,
+    z = 60,
+    end = false;
+  const set = () => {
+      z = rnd(45, 72);
+      b.children[1].style.left = z + '%';
+    },
+    b = mk('hold charge', '<i></i><em>ここ</em><span>長押し</span>', () => {}, B);
+  digits.push(b);
+  set();
+  KEYHOLD(b, x => {
+    if (end) return;
+    if (x) {
+      on = true;
+      v = 0;
+      return;
+    }
+    if (!on) return;
+    on = false;
+    if (x === null) {
+      v = 0;
+      return;
+    }
+    if (v >= z - 1 && v <= z + 21) {
+      if (++n >= 2) {
+        end = true;
+        done();
+      } else {
+        again(n, 2);
+        set();
+      }
+    } else miss(v < z ? '早すぎた。もう一度' : '押しすぎた。もう一度');
+    v = 0;
+  });
+  const iv = setInterval(() => {
+    if (!b.isConnected || end) return clearInterval(iv);
+    if (G.mode !== 'task') {
+      on = false;
+      v = 0;
+    }
+    if (on) {
+      v += 1.9;
+      tone(260 + v * 4, 260 + v * 4, 0.03, 'sine', 0.05);
+      if (v > 100) {
+        on = false;
+        v = 0;
+        miss('押しすぎた。もう一度');
+      }
+    }
+    b.firstChild.style.width = v + '%';
+  }, 30);
+};
+GAMES.chain = (T, B, done) => {
+  // 委託先:つながりを順番にたどる
+  const l = shuffle(['清掃会社', '食品会社', '印刷会社', '警備会社', '運送会社', 'IT会社']),
+    p = l.slice(0, 4);
+  let n = 0;
+  B.innerHTML = `<p class="keyc">${p.join(' → ')}</p><div class="chips"></div>`;
+  shuffle(l).forEach(t =>
+    mk(
+      'chip',
+      t,
+      b => {
+        if (n >= p.length || b.classList.contains('ok')) return;
+        if (t === p[n]) {
+          b.classList.add('ok');
+          sfx.done();
+          $('tkMsg').textContent = '';
+          if (++n >= p.length) done();
+        } else {
+          n = 0;
+          B.querySelectorAll('.ok').forEach(x => x.classList.remove('ok'));
+          miss('順番がちがう。最初から');
+        }
+      },
+      B.lastChild,
+      1
+    )
+  );
+};
+GAMES.tune = (T, B, done) => {
+  // 声まね:見本の高さにそろえる
+  const a = Array.from({ length: 4 }, () => 1 + Math.floor(rnd(0, 4))),
+    v = a.map(x => {
+      let y;
+      do y = 1 + Math.floor(rnd(0, 4));
+      while (y === x);
+      return y;
+    });
+  let end = false;
+  B.innerHTML = '<p class="small">押すたびに1つ高くなる(4の次は1)。青い線が見本</p><div class="tune"></div>';
+  const w = B.lastChild;
+  a.forEach((x, i) => {
+    const b = mk(
+        'bar',
+        '<i></i><em></em><b></b>',
+        () => {
+          if (end) return;
+          v[i] = (v[i] % 4) + 1;
+          tone(260 + v[i] * 90, 260 + v[i] * 90, 0.12, 'sine', 0.12);
+          show();
+          if (v.every((y, k) => y === a[k])) {
+            end = true;
+            setTimeout(done, 250);
+          }
+        },
+        w,
+        1
+      ),
+      show = () => {
+        b.firstChild.style.height = v[i] * 22 + '%';
+        b.lastChild.textContent = v[i];
+        b.classList.toggle('ok', v[i] === x);
+        b.setAttribute('aria-label', `${i + 1}番目 いま${v[i]} 見本${x}`);
+      };
+    b.children[1].style.bottom = `calc(${x * 22}% - 3px)`;
+    show();
+  });
 };
 
 // ---- 通信 ----
@@ -4841,7 +5199,7 @@ function startNet() {
 const atkLabel = R => {
   if (R.st === 'iso' || R.st === 'fix') return '切り離された';
   const a = (srv() - R.t0) / 1000;
-  return R.ransom ? '暗号化した' : a < NT.search ? 'かくれている' : a < NT.steal ? '情報をさがし中' : '持ち出し中';
+  return R.ransom ? '暗号化した' : a < NT.search ? 'かくれている' : a < LOCAL.TECH[R.entry].steal ? '情報をさがし中' : '持ち出し中';
 };
 function syncRooms() {
   // 部屋の状態を、左の一覧・地図・「!」に出す
@@ -5021,16 +5379,19 @@ const RES = {
   early: '入りこんでから12秒たつと使える',
   guard: '復旧したばかりで守りが固い。別の部屋へ',
   miss: 'あと少しで逃げられた',
+  gone: 'もう異常は消えていた。おとりだったのかも',
   bad: 'できなかった',
 };
 async function send(kind, k, arg) {
   if (N.busy) return null;
   N.busy = true;
+  N.lost = false;
   $('tkBody').inert = true;
   let r = null;
   try {
     r = await call({ action: 'act', kind, room: k, arg, x: G.x, z: G.z });
   } catch (e) {
+    N.lost = true;
     toast('通信エラー。もう一度ためして', 'bad');
   }
   N.busy = false;
@@ -5038,9 +5399,11 @@ async function send(kind, k, arg) {
   if (G.mode === 'task') focusTask();
   if (!r) return null;
   if (!r.ok) {
+    N.lost = true;
     toast(r.error, 'bad');
     return null;
   }
+  N.last = r;
   apply(r);
   if (r.result === 'wait' && !playing()) return null;
   if (RES[r.result]) {
@@ -5062,9 +5425,28 @@ function quitTask() {
   }
   closeTask();
 }
+// ミニゲームが終わったら送る。前の送信が終わるのを待ち、失敗したら「もう一度送る」を出す(ミニゲームのやり直しはいらない)
+async function finishTask(me, done) {
+  const here = () => cur === me && G.mode === 'task';
+  if (me.sending || !here()) return;
+  me.sending = true;
+  while (N.busy && here()) await new Promise(r => setTimeout(r, 50));
+  if (here()) {
+    N.lost = false;
+    await done();
+  }
+  me.sending = false;
+  if (!N.lost || !here()) return;
+  $('tkMsg').textContent = '送れなかった。';
+  if (!$('tkAgain')) {
+    const b = mk('btn go', 'もう一度送る', () => finishTask(me, done), $('tkRow'));
+    b.id = 'tkAgain';
+    b.focus();
+  }
+}
 // ミニゲームの画面(1人用と同じ部品)
 function netTask(k, title, q, T, done) {
-  const again = G.mode === 'task';
+  const open = G.mode === 'task';
   cur = { net: k, miss: 0, task: '' };
   digits = [];
   auto = null;
@@ -5078,11 +5460,9 @@ function netTask(k, title, q, T, done) {
   $('tkRow').innerHTML = '<button class="btn" id="tkQuit">やめる <kbd class="kh">Esc</kbd></button>';
   $('tkQuit').onclick = quitTask;
   cur.task = T.type === 'sort' ? 'shred' : 'phish';
-  if (!again) setMode('task');
+  if (!open) setMode('task');
   const me = cur;
-  GAMES[T.type](Object.assign({ q }, T), B, () => {
-    if (cur === me && G.mode === 'task') done();
-  });
+  GAMES[T.type](Object.assign({ q }, T), B, () => finishTask(me, done));
   const f = B.querySelector('button');
   if (f) f.focus();
   hudKey = '';
@@ -5106,14 +5486,19 @@ function openNet(k) {
     nm = NR[k].name;
   sfx.coin();
   if (!isDef()) {
-    const echo = (title, fn) => netTask(k, title, '同じ順番で押そう', { type: 'echo' }, fn);
+    const play = (title, g, fn) => netTask(k, title, g.q, g, fn);
     if (R.st === 'in' && srv() < R.t0 + NT.search * 1000) return toast(`暗号化できるまで あと${left(R.t0 + NT.search * 1000)}秒`, 'bad');
     if (R.st === 'safe' && R.guard > srv()) return toast(`復旧したばかりで守りが固い(あと${left(R.guard)}秒)`, 'bad');
     if (R.st === 'in')
       return R.ransom
         ? null
-        : echo('暗号化する', async () => {
-            if (await send('ransom', k)) okMsg('暗号化した!\n被害は大きいが、防御側に気づかれた');
+        : play('暗号化する', { type: 'echo', q: '同じ順番で押そう' }, async () => {
+            if (await send('ransom', k))
+              okMsg(
+                N.last.weak
+                  ? '暗号化したが、バックアップがあって\n被害は小さい。防御側に気づかれた'
+                  : '暗号化した!\n被害は大きいが、防御側に気づかれた'
+              );
           });
     if (R.st !== 'safe') return toast('切り離されていて入れない', 'bad');
     return menu(
@@ -5123,11 +5508,14 @@ function openNet(k) {
       Object.entries(TECHS)
         .map(([t, v]) => [
           v.name,
-          `「${v.weak}」をされていると失敗する`,
+          `○ ${v.good} / × ${v.ng}<br>「${v.weak}」をされていると失敗`,
           () =>
-            echo(`鍵あけ:${v.name}`, async () => {
+            play(`鍵あけ:${v.name}`, v.game, async () => {
               const r = await send('hack', k, t);
-              if (r === 'ok') okMsg(`${nm}に入りこんだ!\n24秒かくれきると、持ち出しが始まる`);
+              if (r === 'ok')
+                okMsg(
+                  `${nm}に入りこんだ!\n${v.hit ? 'さっそく被害が出た。' : v.spread ? '20秒で、となりの部屋にも広がる。' : ''}${v.steal}秒で持ち出しが始まる`
+                );
               else if (r === 'blocked') {
                 closeTask();
                 toast(`「${v.weak}」に止められた!\n別の方法をためそう`, 'bad');
@@ -5145,46 +5533,40 @@ function openNet(k) {
         ])
     );
   }
-  const hold = (label, sec, fn) => ({ type: 'hold', label, sec }),
+  const hold = (label, sec, doing) => ({ type: 'hold', label, sec, doing }),
     found = r =>
       r === 'found'
         ? (closeTask(), toast('侵入を見つけた!\nすぐに隔離しよう', 'bad'))
         : r === 'decoy'
           ? okMsg('おとりだった。\nほかの部屋が本命かも!')
           : 0;
-  if (R.st === 'safe') {
-    const p = NR[k].prep,
-      T = PREP_TASK[p] ? TASKS[PREP_TASK[p]] : NTASK[p],
-      v = T.variants ? Object.assign({}, T, pick(T.variants)) : T;
+  if (R.st === 'safe')
     return menu(k, '点検と備え', `${nm}は、いまのところ異常なし。でも、かくれているかも`, [
       [
-        `点検する`,
+        '点検する',
         'かくれた侵入や、おとりを見分ける',
         () =>
-          netTask(k, '点検する', '長押しで記録を調べる', hold('長押しで点検', 1.4), async () => {
+          netTask(k, '点検する', '長押しで記録を調べる', hold('長押しで点検', 1.4, '点検中'), async () => {
             const r = await send('check', k);
             if (!found(r) && r === 'clean') okMsg('異常なし!');
           }),
       ],
-      [
-        `備える:${LOCAL.PREPS[p]}`,
-        {
-          train: 'フィッシングを防ぐ',
-          mfa: 'パスワードの使い回しを防ぐ',
-          patch: 'VPN機器の弱点を防ぐ',
-          usb: 'USBメモリを防ぐ',
-          least: '漏れる速さが半分になる',
-          watch: '侵入にすぐ気づき、攻撃側の場所も見える',
-          backup: '暗号化の被害をへらし、復旧が速くなる',
-        }[p] + `(${p === 'watch' ? NT.watch : NT.prep}秒)`,
-        () =>
-          netTask(k, `備える:${LOCAL.PREPS[p]}`, v.q, v, async () => {
-            const r = await send('prep', k);
-            if (!found(r) && r === 'ok') okMsg(`「${LOCAL.PREPS[p]}」の備えができた!`);
-          }),
-      ],
+      ...NR[k].preps.map(p => {
+        const T = PREP_TASK[p] ? TASKS[PREP_TASK[p]] : NTASK[p],
+          v = T.variants ? Object.assign({}, T, pick(T.variants)) : T,
+          s = left(N.S.prep[p] || 0),
+          nm = LOCAL.PREPS[p];
+        return [
+          `備える:${nm}`,
+          `${PREPD[p]}(${p === 'watch' ? NT.watch : NT.prep}秒)${s ? `<br>いま効いている:あと${s}秒` : ''}`,
+          () =>
+            netTask(k, `備える:${nm}`, v.q, v, async () => {
+              const r = await send('prep', k, p);
+              if (!found(r) && r === 'ok') okMsg(`「${nm}」の備えができた!`);
+            }),
+        ];
+      }),
     ]);
-  }
   if (R.st === 'in')
     return netTask(
       k,
@@ -5201,6 +5583,7 @@ function openNet(k) {
             async () => {
               const r = await send('check', k);
               if (r === 'decoy') return found(r);
+              if (r === 'clean') return okMsg('もう異常は消えていた。\nおとりだったのかも');
               if (r) {
                 $('tkMsg').textContent = '本物の侵入だ! いそいで止めよう';
               }
@@ -5212,7 +5595,8 @@ function openNet(k) {
       () => {}
     );
   if (R.st === 'iso') {
-    const ts = shuffle(Object.entries(TECHS));
+    const all = shuffle(Object.entries(TECHS)),
+      ts = R.clue ? shuffle([[R.clue, TECHS[R.clue]], ...all.filter(([t]) => t !== R.clue).slice(0, 3)]) : all;
     return netTask(
       k,
       '原因をふさぐ',
@@ -5237,7 +5621,7 @@ function openNet(k) {
     k,
     '復旧する',
     fast ? 'バックアップがあるので速い!長押しで戻そう' : '長押しで、きれいな状態に戻そう',
-    hold('長押しで復旧', fast ? 2 : 4.5),
+    hold('長押しで復旧', fast ? 2 : 4.5, '復旧中'),
     async () => {
       if (await send('restore', k)) okMsg(`${NR[k].name}が元どおり動きはじめた!`);
     }
@@ -5255,7 +5639,7 @@ async function iso(k, how) {
     );
 }
 function openReport() {
-  if (N.S.me.cool > srv()) return;
+  if (N.S.me.cool > srv()) return toast(`つぎに動けるまで ${left(N.S.me.cool)}秒`, 'bad');
   netTask('meet', NTASK.report.title, NTASK.report.q, NTASK.report, async () => {
     if (await send('report', '')) okMsg('報告した!\n30秒間、被害が3割へる');
   });
@@ -5320,7 +5704,7 @@ function netPause() {
 // ---- 部屋の画面 ----
 const HOWNET =
   () => `<div class="cols" style="margin-top:10px"><div><h3 class="tt def">防御側</h3><p class="small">4分間、被害を100%にさせなければ勝ち。部屋の端末で<b>点検・備え</b>をする。侵入されたら <b>隔離 → 原因をふさぐ → 復旧</b> の順に動き、会議室で<b>報告</b>。同じ部屋に攻撃側がいたら「通信を切る」で追い出せる。</p></div>
-  <div><h3 class="tt atk">攻撃側</h3><p class="small">部屋の端末で、入りこむ方法をえらんで鍵あけ(音のならびをまねする)。24秒かくれきると持ち出しが始まり、被害が増えていく。暗号化は強いけれど、すぐ見つかる。おとりで相手をさそい出すこともできる。</p></div></div>`;
+  <div><h3 class="tt atk">攻撃側</h3><p class="small">部屋の端末で、6つの方法から選んで鍵あけ。速い、気づかれにくい、となりへ広がるなど、<b>方法ごとに長所と短所がちがう</b>。しばらくかくれきると持ち出しが始まり、被害が増えていく。暗号化は強いけれど、すぐ見つかる。おとりで相手をさそい出すこともできる。</p></div></div>`;
 function openLobby(msg = '') {
   const s = store.get('room', null);
   md(
@@ -5473,8 +5857,8 @@ function netResult(quiet) {
         `<li style="grid-template-columns:minmax(0,1fr)" class="${p.id === S.me.id ? 'me' : ''}"><span><b>${esc(p.name)}</b>(${TEAM[p.team]})<br><span class="small">${st(p)}</span></span></li>`
     )
     .join('')}</ul></div>
-  <div><h3>侵入の記録</h3><div class="scroll"><table><thead><tr><th>部屋</th><th>入口</th><th>気づくまで</th><th>隔離まで</th></tr></thead><tbody>${S.log.map(l => `<tr><th>${NR[l.room].name}</th><td>${TECHS[l.entry].name}${l.ransom ? '+暗号化' : ''}</td><td>${sec(l.t0, l.tFound)}</td><td>${sec(l.tFound, l.tIso)}</td></tr>`).join('') || '<tr><td colspan="4">侵入なし</td></tr>'}</tbody></table></div></div></div>
-  <h3 style="margin-top:14px">本物の会社では</h3><p>IPAの手引きは、事故の対応を「検知・初動対応」「報告・公表」「復旧・再発防止」の3段階に分けている。このゲームの防御側の動きは、これをもとにした。個人情報が漏れて人に害がおよぶおそれが大きいときは、国の個人情報保護委員会への報告と、本人への通知が義務になっている。</p><p class="small"><a href="${SRC.ipaInc[1]}" target="_blank" rel="noopener">${SRC.ipaInc[0]}</a> / <a href="${SRC.ppc[1]}" target="_blank" rel="noopener">${SRC.ppc[0]}</a></p>
+  <div><h3>侵入の記録</h3><div class="scroll"><table><thead><tr><th>部屋</th><th>入口</th><th>気づくまで</th><th>隔離まで</th></tr></thead><tbody>${S.log.map(l => `<tr><th>${NR[l.room].name}</th><td>${TECHS[l.entry].name}${l.spread ? '(広がった)' : ''}${l.ransom ? '+暗号化' : ''}</td><td>${sec(l.t0, l.tFound)}</td><td>${sec(l.tFound, l.tIso)}</td></tr>`).join('') || '<tr><td colspan="4">侵入なし</td></tr>'}</tbody></table></div></div></div>
+  <h3 style="margin-top:14px">本物の会社では</h3><p>IPAの手引きは、事故の対応を「検知・初動対応」「報告・公表」「復旧・再発防止」の3段階に分けている。このゲームの防御側の動きは、これをもとにした。個人情報が漏れて人に害がおよぶおそれが大きいときは、国の個人情報保護委員会への報告と、本人への通知が義務になっている。</p><p class="small"><a href="${SRC.ipaInc[1]}" target="_blank" rel="noopener">${SRC.ipaInc[0]}</a> / <a href="${SRC.ppc[1]}" target="_blank" rel="noopener">${SRC.ppc[0]}</a> / <a href="${SRC.ipa10[1]}" target="_blank" rel="noopener">${SRC.ipa10[0]}</a> / <a href="${SRC.voice[1]}" target="_blank" rel="noopener">${SRC.voice[0]}</a></p>
   ${used.map(t => `<div class="les"><b>${TECHS[t].name}</b><p>${TECHS[t].learn}</p></div>`).join('')}<p id="lbMsg" role="status" style="color:var(--red)"></p>
   <div class="row">${host ? '<button class="btn go" id="nS">攻守を入れかえてもう一度</button><button class="btn" id="nA">同じチームでもう一度</button>' + (N.local ? '' : '<button class="btn" id="nL">部屋にもどる</button>') : '<p>ホストが次を決めるのを待っています。</p>'}<button class="btn" id="nQ">退出する</button></div>`,
     'netres',
