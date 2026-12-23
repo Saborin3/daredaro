@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ダレダロウ パズル</title>
-<meta name="description" content="情報を盗む攻撃に、合う対策を重ねて止めるパズル。時間制限なし。キーボードだけでも、画面読み上げでも遊べる。">
+<meta name="description" content="情報を盗む攻撃に、合う対策を重ねて止めるパズル。キーボードだけでも、画面読み上げでも遊べる。">
 <style>
 /* 色は 3D版と同じ、色覚に配慮した Okabe-Ito ベース。色だけでなく、文字と形でも分かるようにする */
 :root { color-scheme:light; --ink:#14212b; --yellow:#F0E442; --blue:#0072B2; --red:#b84300; --sea:#0b5d7a; --t:"Hiragino Maru Gothic ProN","BIZ UDPGothic","M PLUS 1p","Hiragino Sans",Meiryo,sans-serif; }
@@ -23,7 +23,7 @@ kbd { font:800 .78em/1 var(--t); border:2px solid currentColor; border-radius:5p
 /* ---- ゲーム:スクロールなしで1画面に入れる ---- */
 body:has(#game:not([hidden])) { background:#0b1a22; }
 #game { height:100dvh; min-height:340px; max-width:1100px; margin:0 auto; padding:8px; display:grid; gap:8px; grid-template:auto minmax(0,1fr) / minmax(0,1.05fr) minmax(0,1fr); }
-#top { grid-column:1/-1; display:flex; gap:8px; align-items:center; background:#fff; border:3px solid var(--ink); border-radius:12px; padding:4px 8px; font-weight:800; white-space:nowrap; min-width:0; } #top .btn { min-height:36px; padding:0 10px; box-shadow:none; font-size:15px; } #lkw { flex:1; min-width:60px; } #lkw div:first-child { display:flex; justify-content:space-between; font-size:14px; line-height:1.3; } #lk { height:12px; border:2px solid var(--ink); border-radius:7px; overflow:hidden; background:#fff; } #lkB { height:100%; width:0; background:repeating-linear-gradient(115deg,#D55E00 0 10px,#b84300 10px 20px); transition:width .3s; } #rest b { font-size:22px; }
+#top { grid-column:1/-1; display:flex; gap:8px; align-items:center; background:#fff; border:3px solid var(--ink); border-radius:12px; padding:4px 8px; font-weight:800; white-space:nowrap; min-width:0; } #top .btn { min-height:36px; padding:0 10px; box-shadow:none; font-size:15px; } #lkw { flex:1; min-width:60px; } #lkw div:first-child { display:flex; justify-content:space-between; font-size:14px; line-height:1.3; } #lk { height:12px; border:2px solid var(--ink); border-radius:7px; overflow:hidden; background:#fff; } #lkB { height:100%; width:0; background:repeating-linear-gradient(115deg,#D55E00 0 10px,#b84300 10px 20px); transition:width .3s; } #rest b { font-size:22px; } #tm { position:relative; overflow:hidden; border:2px solid var(--ink); border-radius:7px; padding:0 7px 4px; line-height:1.35; min-width:4.6em; text-align:center; } #tm b { font-size:20px; } #tm small { font-size:12px; } #tm::after { content:''; position:absolute; left:0; bottom:0; height:4px; width:calc(var(--p,1)*100%); background:var(--blue); } #tm.hurry { background:var(--red); color:#fff; } #tm.hurry::after { background:#fff; }
 /* 盤面:黒い画面に細い線、攻撃は明るいブロック(コマンドプロンプトとテトリスの感じ) */
 #board { min-height:0; background:#0c0c0c; border:3px solid #8fa1ab; border-radius:6px; padding:4px; display:grid; grid-template:repeat(6,minmax(0,1fr)) / 30px repeat(4,minmax(0,1fr)); gap:3px; } .row { display:contents; }
 .zl { grid-column:1; display:grid; place-items:center; font-weight:900; font-size:var(--zs,14px); line-height:1; background:#0c0c0c; border:2px solid currentColor; border-radius:3px; overflow:hidden; } .zl span { text-align:center; line-height:1.15; } .zl.z0 { color:#6fe3b4; } .zl.z1 { color:#F0E442; } .zl.z2 { color:#ff9d70; } .cell.z0 { background:#0b1511; } .cell.z1 { background:#15140a; } .cell.z2 { background:#1b0f0a; }
@@ -40,7 +40,7 @@ body:has(#game:not([hidden])) { background:#0b1a22; }
 @media (max-aspect-ratio:1/1) { #game { grid-template:auto minmax(200px,1fr) auto / minmax(0,1fr); max-width:620px; } #msg { flex:none; height:88px; order:-1; } .kb { display:none; } }
 @media (max-aspect-ratio:1/1) and (max-height:640px) { #game { padding:5px; gap:5px; grid-template-rows:auto minmax(168px,1fr) auto; } #side { gap:5px; } #msg { height:64px; flex:none; padding:2px 8px; line-height:1.35; } #hand { gap:4px; } #hand .card { min-height:39px !important; padding:1px 8px; } .ct b { font-size:15px; } .ct small { font-size:12.5px; } #acts .btn { min-height:38px; padding:0 7px; font-size:14px; } #acts kbd { display:none; } }
 @media (min-width:900px) and (min-height:700px) { .card { min-height:74px; padding:8px 14px; } .ct b { font-size:21px; } .ct small { font-size:17px; } .card .ic { font-size:32px; } #msg { font-size:19px; padding:10px 16px; } #acts .btn { min-height:54px; font-size:18px; } }
-@media (max-width:420px) { #top { gap:5px; padding:3px 5px; } #top .btn { padding:0 7px; font-size:14px; } #rest { font-size:14px; } #rest b { font-size:19px; } #board { grid-template-columns:28px repeat(4,minmax(0,1fr)); } .card .ic,.card kbd { display:none; } #hand .card { min-height:40px; } .ct { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; } .ct b { font-size:17px; } .ct small { font-size:15px; font-weight:800; } #msg { font-size:15px; } }
+@media (max-width:420px) { #top { gap:5px; padding:3px 5px; } #top .btn { padding:0 7px; font-size:14px; } #rest { font-size:14px; } #rest b { font-size:19px; } #tm { min-width:2.3em; padding:0 5px 4px; } #tm small { display:none; } #board { grid-template-columns:28px repeat(4,minmax(0,1fr)); } .card .ic,.card kbd { display:none; } #hand .card { min-height:40px; } .ct { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; } .ct b { font-size:17px; } .ct small { font-size:15px; font-weight:800; } #msg { font-size:15px; } }
 @media (hover:none) and (pointer:coarse) { #game kbd { display:none; } }
 /* ---- 小さい窓 ---- */
 dialog { border:4px solid var(--ink); border-radius:16px; padding:18px 20px; width:min(660px,calc(100vw - 20px)); max-height:calc(100dvh - 16px); overflow:auto; background:#fff; color:var(--ink); } dialog::backdrop { background:rgba(4,30,41,.72); } dialog h2 { font-size:25px; line-height:1.3; } dialog h3 { margin-top:12px; font-size:18px; } dialog p,dialog ol { margin:8px 0; } dialog ol { padding-left:1.5em; } #dF { display:flex; flex-wrap:wrap; gap:10px; position:sticky; bottom:-18px; background:#fff; padding:12px 0 16px; margin-bottom:-18px; } #dF:empty { display:none; }
@@ -55,12 +55,12 @@ dialog { border:4px solid var(--ink); border-radius:16px; padding:18px 20px; wid
 <body>
 <main id="menu">
   <h1>ダレダロウ <small>パズル</small></h1>
-  <p class="lead">情報をねらう攻撃に、合う対策を重ねて止めよう。時間制限なし。</p>
+  <p class="lead">情報をねらう攻撃に、合う対策を重ねて止めよう。</p>
   <div id="list"></div>
-  <div class="opt"><button class="btn" id="hlp2" type="button">あそびかた</button><button class="btn" id="hin" type="button"></button><button class="btn" id="snd" type="button"></button><a class="btn" id="to3d" href="./">3D版(対戦もできる)へ</a></div>
+  <div class="opt"><button class="btn" id="hlp2" type="button">あそびかた</button><button class="btn" id="hin" type="button"></button><button class="btn" id="tim" type="button"></button><button class="btn" id="snd" type="button"></button><a class="btn" id="to3d" href="./">3D版(対戦もできる)へ</a></div>
 </main>
 <main id="game" hidden>
-  <div id="top"><button class="btn" id="bk" type="button" aria-label="やめて面をえらぶ">◀ <span id="stN"></span></button><div id="lkw"><div><span>漏えい</span><span id="lkN">0%</span></div><div id="lk" role="progressbar" aria-label="漏えい" aria-valuemin="0" aria-valuemax="100"><div id="lkB"></div></div></div><span id="rest"></span><button class="btn" id="hlp" type="button" aria-label="あそびかた">?</button></div>
+  <div id="top"><button class="btn" id="bk" type="button" aria-label="やめて面をえらぶ">◀ <span id="stN"></span></button><div id="lkw"><div><span>漏えい</span><span id="lkN">0%</span></div><div id="lk" role="progressbar" aria-label="漏えい" aria-valuemin="0" aria-valuemax="100"><div id="lkB"></div></div></div><span id="tm" role="timer" aria-live="off"></span><span id="rest"></span><button class="btn" id="hlp" type="button" aria-label="あそびかた">?</button></div>
   <div id="board" role="grid" aria-label="盤面。4列6段。下が入口、上が持ち出し"></div>
   <div id="side"><div id="hand" role="group" aria-label="対策"><button class="card" id="h0" type="button"></button><button class="card" id="h1" type="button"></button><button class="card" id="h2" type="button"></button></div><p id="eff" aria-hidden="true"></p>
     <div id="acts"><button class="btn go" id="put" type="button">置く <kbd>Enter</kbd></button><button class="btn" id="rot" type="button">回す <kbd>R</kbd></button><button class="btn" id="swp" type="button">入れかえ <kbd>X</kbd></button><button class="btn" id="meet" type="button"></button></div>
@@ -163,6 +163,7 @@ function place(g, i, px, py) {
   draw(g, i); turn(g, r, i); return r;
 }
 function swap(g) { if (g.over) return null; const r = { c: '', swap: true, stop: [], half: [], again: [], bad: [], seen: [], leaks: [], pts: 0, clue: '' }; g.hand = g.hand.map(h => ({ c: '', s: h.s })); g.hand.forEach((_, k) => draw(g, k)); turn(g, r, 0); return r; }
+function wait(g) { if (g.over) return null; const r = { c: '', late: true, stop: [], half: [], again: [], bad: [], seen: [], leaks: [], pts: 0, clue: '' }; turn(g, r, 0); return r; }   // 時間切れ:何も置かずに1段進む
 function turn(g, r, slot) {
   if (g.leak < 100) for (const a of g.list.slice().sort((p, q) => p.y - q.y)) { if (a.hold) { a.hold = 0; continue; } if (a.y === 0) addLeak(g, a, r); else if (!at(g, a.x, a.y - 1)) a.y--; }
   g.turn++; g.acc += g.S.sp + (g.S.endless ? g.turn * 0.006 : 0); const n = Math.floor(g.acc); g.acc -= n; spawn(g, Math.max(n, g.list.length ? 0 : 1)); useful(g, slot); judge(g);
@@ -194,6 +195,27 @@ const listText = () => (G.list.length ? `攻撃は${G.list.length}つ。上に�
 const shapeName = s => { const w = Math.max(...s.map(c => c[0])) + 1, h = Math.max(...s.map(c => c[1])) + 1; return s.length === 1 ? '1マス' : h === 1 ? `横${w}マス` : w === 1 ? `たて${h}マス` : 'L字3マス'; };
 const target = c => (c === 'watch' ? 'どの攻撃も1段もどして足止め' : Object.keys(CNT[c].why).filter(a => G.S.atk.includes(a)).map(a => ATK[a].short).join('・') + 'に効く');
 const hint = () => mem.get('hint', true);
+// ---- 時間:1段ごとの制限。窓を開いている間と、ほかの画面を見ている間は止まる ----
+const LIMITS = [30, 60, 0], limit = () => { const v = mem.get('time', 30); return LIMITS.includes(v) ? v : 30; };
+let left = 0, last = 0, lastN = -1;
+function resetTime() { left = limit(); last = performance.now(); lastN = -1; showTime(); }
+function showTime() {
+  const e = $('tm'), L = limit(), n = Math.max(0, Math.ceil(left)); e.hidden = !L; if (!L || n === lastN) return; lastN = n;
+  e.innerHTML = `<small>あと</small><b>${n}</b><small>秒</small>`; e.style.setProperty('--p', left / L); e.classList.toggle('hurry', n <= 10);
+}
+function tickTime() {
+  const t = performance.now(), d = (t - last) / 1000; last = t;
+  if (!G || G.over || !limit() || busy || $('dlg').open || document.hidden || $('game').hidden) return;
+  const was = left; left -= Math.min(d, 0.5); showTime();
+  if (was > 10 && left <= 10) { tone(880, 0, 0.12, 'triangle', 0.07); say('あと10秒'); } else if (left > 0 && left <= 3 && Math.ceil(was) !== Math.ceil(left)) tone(700, 0, 0.06, 'triangle', 0.06);
+  if (left <= 0) timeUp();
+}
+function timeUp() {   // ねらっていた攻撃が上がったら、枠もいっしょに動かす。ボタンを選んでいる人のフォーカスは動かさない
+  const a = under().map(([x, y]) => at(G, x, y)).filter(Boolean).sort((p, q) => p.y - q.y)[0], y0 = a && a.y, foc = document.activeElement, r = wait(G);
+  if (a && G.list.includes(a)) { P.y += a.y - y0; clamp(); if (!under().some(([x, y]) => x === a.x && y === a.y)) aim(a.x, a.y); }
+  after(r); if (foc && foc !== document.body && !foc.classList.contains('cell')) foc.focus({ preventScroll: true });
+}
+setInterval(tickTime, 200);
 // ---- 盤面 ----
 function build() {
   const b = $('board'); b.innerHTML = ''; cells = [];
@@ -259,6 +281,7 @@ function msg(kind, html) { const m = $('msg'); m.className = kind; m.innerHTML =
 function readMsg() { if (G) dlg('結果とくわしい理由', `<div class="full">${$('msg').innerHTML}</div>`, [['とじる', back, 1]], back); }
 function show(r) {
   const p = [], uniq = l => [...new Set(l)]; let kind = '';
+  if (r.late) { kind = 'bad'; p.push('<b>時間切れ。攻撃が1段進んだ</b>', 'ゆっくり考えたいときは、右上の「?」を開くと時計が止まる。'); }
   if (r.swap) p.push('手札を入れかえた。攻撃は1段進んだ。');
   if (r.stop.length) { kind = 'ok'; p.push(`<b>○ ${short(r.stop)}を止めた! +${r.pts}</b>`, ...uniq(r.stop).map(a => reason(r.c, a))); }
   if (r.half.length) { kind = kind || 'ok'; r.half.forEach(h => p.push(`<b>半分OK! ${ATK[h.k].short}は、あと「${CNT[h.rest].name}」</b>`, reason(r.c, h.k) + ` でも、これだけでは足りない。「${CNT[h.rest].name}」も重ねよう。`)); }
@@ -267,7 +290,7 @@ function show(r) {
   if (r.bad.length) { kind = kind || 'bad'; p.push(`<b>× ${short(r.bad)}には効かない</b>`, 'その攻撃は1段進んだ。', ...uniq(r.bad).map(a => reason(r.c, a))); }
   if (r.clue) p.unshift(`<b>手がかり:${r.clue}</b>`);
   if (r.leaks.length) { kind = 'bad'; p.unshift(`<b>! 漏えい +${r.leaks.length * G.S.leak}%(${short(r.leaks)})</b>`); }
-  if (r.leaks.length) sfx.leak(); else if (r.stop.length) sfx.ok(); else if (r.half.length) sfx.seen(); else if (r.bad.length || r.again.length) sfx.bad(); else if (r.seen.length) sfx.seen(); else sfx.move();
+  if (r.leaks.length) sfx.leak(); else if (r.stop.length) sfx.ok(); else if (r.half.length) sfx.seen(); else if (r.bad.length || r.again.length || r.late) sfx.bad(); else if (r.seen.length) sfx.seen(); else sfx.move();
   msg(kind, p.join('<br>')); say(strip(p.join('。')) + ' ' + listText());
 }
 const strip = h => { const d = document.createElement('div'); d.innerHTML = h.replace(/<br>/g, '。'); return d.textContent.replace(/。+/g, '。'); };
@@ -276,7 +299,7 @@ function doPlace() {
   after(place(G, sel, P.x, P.y));
 }
 function after(r) {
-  if (!r) return; const id = G; busy = true; setTimeout(() => { busy = false; }, 180);   // 連打で2回置かないように
+  if (!r) return; resetTime(); const id = G; busy = true; setTimeout(() => { busy = false; }, 180);   // 連打で2回置かないように
   if (G.list.length) { const t = worst()[0]; if (!under().some(([x, y]) => at(G, x, y))) aim(t.x, t.y); else clamp(); } else clamp();
   show(r); paint(); focusB(); if (G.over) setTimeout(() => { if (G === id) ended(); }, 900);
 }
@@ -294,16 +317,16 @@ $('dlg').addEventListener('close', () => { if (mine) { mine--; return; } if ($('
 const back = () => { if (G && !$('game').hidden) focusB(); };
 const lesson = l => `<ul class="les">${l.map(a => `<li><span class="ic" aria-hidden="true">${ATK[a].icon}</span><div><b>${ATK[a].name}</b><small>${ATK[a].steps.join(' → ')}</small><span class="fx">${ATK[a].both ? '両方いる' : '効く対策'}:${rightFor(a).filter(c => G.S.cnt.includes(c)).map(c => CNT[c].name).join(ATK[a].both ? ' と ' : '、')}</span></div></li>`).join('')}</ul>`;
 function openStage(i) {
-  G = newGame(i); sel = 0; const t = worst()[0]; P = { x: 0, y: 0 }; aim(t.x, t.y); $('menu').hidden = true; $('game').hidden = false; busy = false; paint();
+  G = newGame(i); sel = 0; const t = worst()[0]; P = { x: 0, y: 0 }; aim(t.x, t.y); $('menu').hidden = true; $('game').hidden = false; busy = false; resetTime(); paint();
   msg('', i === 0 ? '<b>合う対策をえらんで「置く」</b><br>黄色い枠に置かれる。' : `<b>${G.S.name}</b><br>攻撃に、合う対策を重ねよう。早く止めるほど点が高い。`);
   const seen = STAGES.slice(0, i).flatMap(s => s.endless ? [] : s.atk), fresh = G.S.atk.filter(a => !seen.includes(a));
-  dlg(G.S.endless ? 'おわりなし' : `${i + 1}面 ${G.S.name}`, `<p>${G.S.add}</p>${i === 0 ? '<p>攻撃は、1回置くごとに1段上がる。いちばん上から出ると、情報が漏れる。時間制限はないので、ゆっくり考えてOK。</p>' : ''}${fresh.length ? `<h3>${i === 0 ? '出てくる攻撃' : '新しい攻撃'}</h3>${lesson(fresh)}` : ''}`, [['はじめる <kbd>Enter</kbd>', () => { focusB(); say(listText()); }, 1], ['面をえらぶ', toMenu]], toMenu); fit();
+  dlg(G.S.endless ? 'おわりなし' : `${i + 1}面 ${G.S.name}`, `<p>${G.S.add}</p>${i === 0 ? '<p>攻撃は、1回置くごとに1段上がる。いちばん上から出ると、情報が漏れる。</p>' : ''}${limit() && (i === 0 || G.S.endless) ? `<p>${limit()}秒置かないでいると、攻撃が1段上がる。</p>` : ''}${fresh.length ? `<h3>${i === 0 ? '出てくる攻撃' : '新しい攻撃'}</h3>${lesson(fresh)}` : ''}`, [['はじめる <kbd>Enter</kbd>', () => { focusB(); say(listText()); }, 1], ['面をえらぶ', toMenu]], toMenu); fit();
 }
 function toMenu() {
   if (G && G.S.endless && G.score > mem.get('best', 0)) mem.set('best', G.score);   // 途中でやめても、自己ベストは残す
   G = null; $('game').hidden = true; $('menu').hidden = false; const st = mem.get('stars', {}), nx = STAGES.findIndex((s, i) => !s.endless && !st[i]);
   $('list').innerHTML = STAGES.map((s, i) => { const n = st[i] || 0, best = mem.get('best', 0); return `<button type="button" class="stg${i === nx ? ' next' : ''}" data-i="${i}" aria-label="${s.endless ? '' : `${i + 1}面、`}${s.name}。${s.endless ? `自己ベスト${best}点` : n ? `星${n}つ` : 'まだクリアしていない'}${i === nx ? '。次はここ' : ''}"><i>${s.endless ? '∞' : i + 1}</i><span><b>${s.name}</b><small>${s.endless ? `自己ベスト ${best}点` : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : i === nx ? '次はここ' : 'まだ'}</small></span></button>`; }).join('');
-  $('list').querySelectorAll('button').forEach(b => { b.onclick = () => openStage(+b.dataset.i); }); $('snd').setAttribute('aria-pressed', mem.get('snd', true)); $('snd').textContent = '音:' + (mem.get('snd', true) ? 'オン' : 'オフ'); $('hin').setAttribute('aria-pressed', hint()); $('hin').textContent = 'ヒント:' + (hint() ? 'オン' : 'オフ(むずかしい)');
+  $('list').querySelectorAll('button').forEach(b => { b.onclick = () => openStage(+b.dataset.i); }); $('snd').setAttribute('aria-pressed', mem.get('snd', true)); $('snd').textContent = '音:' + (mem.get('snd', true) ? 'オン' : 'オフ'); $('hin').setAttribute('aria-pressed', hint()); $('hin').textContent = 'ヒント:' + (hint() ? 'オン' : 'オフ(むずかしい)'); $('tim').textContent = '時間:' + (limit() ? `1段${limit()}秒` : '制限なし');
   ($('list').querySelector('.next') || $('list').firstChild).focus({ preventScroll: true });
 }
 // 3D版でもらえる着せ替え(3D版の TITLES と同じ条件)。今回のクリアで、はじめて条件を満たしたものだけ出す
@@ -329,13 +352,13 @@ function meeting(end) {
 function help() {
   if (G && G.over) return;   // 終わったあとは、結果や会議の窓だけを出す
   const all = Object.keys(ATK);
-  dlg('あそびかた', `<ol><li><b>対策をえらぶ</b>(<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>)</li><li><b>攻撃に重ねる</b>(矢印キー、<kbd>N</kbd>で次の攻撃へ、またはタップ)</li><li><b>置く</b>(<kbd>Enter</kbd>、または同じ所をもう一度タップ)</li></ol><p>1回置くごとに、攻撃は1段上がる。いちばん上から出ると漏えい。合わない対策を重ねると、その攻撃はもう1段進む。数字がついた攻撃は、その数だけ、ちがう対策がいる。</p><p><kbd>R</kbd> 回す / <kbd>X</kbd> 手札を入れかえる(1回分使う) / <kbd>L</kbd> 攻撃を全部読み上げる / <kbd>M</kbd> 会議 / <kbd>H</kbd> あそびかた / <kbd>Esc</kbd> 面をえらぶ</p><h3>攻撃と対策</h3><table><tr><th scope="col">攻撃</th><th scope="col">効く対策</th></tr>${all.map(a => `<tr><th scope="row">${ATK[a].icon} ${ATK[a].name}</th><td>${rightFor(a).map(c => CNT[c].name).join(ATK[a].both ? ' <b>と</b> ' : '、')}</td></tr>`).join('')}</table><p class="small">現実では、1つの対策だけでは足りないことも多く、いくつか重ねて守る。ゲームでは分かりやすく、代表的なものだけにしてある。参考:<a href="https://www.ipa.go.jp/security/10threats/10threats2026.html" target="_blank" rel="noopener">IPA 情報セキュリティ10大脅威 2026</a></p>`, [['とじる', back, 1]], back);
+  dlg('あそびかた', `<ol><li><b>対策をえらぶ</b>(<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>)</li><li><b>攻撃に重ねる</b>(矢印キー、<kbd>N</kbd>で次の攻撃へ、またはタップ)</li><li><b>置く</b>(<kbd>Enter</kbd>、または同じ所をもう一度タップ)</li></ol><p>1回置くごとに、攻撃は1段上がる。いちばん上から出ると漏えい。${limit() ? `${limit()}秒置かないでいても、1段上がる(窓を開いている間は止まる。面えらびの「時間」で変えられる)。` : ''}合わない対策を重ねると、その攻撃はもう1段進む。数字がついた攻撃は、その数だけ、ちがう対策がいる。</p><p><kbd>R</kbd> 回す / <kbd>X</kbd> 手札を入れかえる(1回分使う) / <kbd>L</kbd> 攻撃を全部読み上げる / <kbd>T</kbd> 残り時間を読み上げる / <kbd>M</kbd> 会議 / <kbd>H</kbd> あそびかた / <kbd>Esc</kbd> 面をえらぶ</p><h3>攻撃と対策</h3><table><tr><th scope="col">攻撃</th><th scope="col">効く対策</th></tr>${all.map(a => `<tr><th scope="row">${ATK[a].icon} ${ATK[a].name}</th><td>${rightFor(a).map(c => CNT[c].name).join(ATK[a].both ? ' <b>と</b> ' : '、')}</td></tr>`).join('')}</table><p class="small">現実では、1つの対策だけでは足りないことも多く、いくつか重ねて守る。ゲームでは分かりやすく、代表的なものだけにしてある。参考:<a href="https://www.ipa.go.jp/security/10threats/10threats2026.html" target="_blank" rel="noopener">IPA 情報セキュリティ10大脅威 2026</a></p>`, [['とじる', back, 1]], back);
 }
 function quit() { if (!G || G.over) return; dlg('やめる?', '<p>この面は、はじめからになる。</p>', [['つづける', back, 1], ['面をえらぶ', toMenu]], back); }
 const doSwap = () => { if (G && !G.over && !busy) after(swap(G)); };
 [0, 1, 2].forEach(i => { $('h' + i).onclick = () => choose(i); });
 $('put').onclick = doPlace; $('rot').onclick = rotate; $('swp').onclick = doSwap; $('msg').onclick = () => { if ($('msg').classList.contains('more')) readMsg(); }; $('meet').onclick = () => meeting(false); $('hlp').onclick = $('hlp2').onclick = help; $('bk').onclick = quit;
-$('snd').onclick = () => { mem.set('snd', !mem.get('snd', true)); keep('snd'); sfx.ok(); }; $('hin').onclick = () => { mem.set('hint', !hint()); keep('hin'); };
+$('snd').onclick = () => { mem.set('snd', !mem.get('snd', true)); keep('snd'); sfx.ok(); }; $('hin').onclick = () => { mem.set('hint', !hint()); keep('hin'); }; $('tim').onclick = () => { mem.set('time', LIMITS[(LIMITS.indexOf(limit()) + 1) % LIMITS.length]); keep('tim'); };
 const keep = id => { toMenu(); $(id).focus(); };
 addEventListener('keydown', e => {
   if ($('dlg').open || !G || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), t = e.target, onCell = t === document.body || t.classList.contains('cell');
@@ -344,7 +367,7 @@ addEventListener('keydown', e => {
   if (e.repeat) { if (k === 'enter' || k === ' ') e.preventDefault(); return; }
   if (k >= '1' && k <= '3') { e.preventDefault(); return choose(+k - 1); }
   if ((k === 'enter' || k === ' ') && onCell) { e.preventDefault(); return doPlace(); }
-  const f = { r: rotate, n: nextAtk, x: doSwap, m: () => meeting(false), h: help, escape: quit, l: () => { say(listText()); msg('', listText()); } }[k]; if (f) { e.preventDefault(); f(); }
+  const f = { r: rotate, n: nextAtk, x: doSwap, m: () => meeting(false), h: help, escape: quit, t: () => say(limit() ? `あと${Math.max(0, Math.ceil(left))}秒` : '時間制限なし'), l: () => { say(listText()); msg('', listText()); } }[k]; if (f) { e.preventDefault(); f(); }
 });
 build(); if (!has3d) $('to3d').hidden = true;   // 3D版は、同じ所に index.html があるときだけ
 toMenu();
