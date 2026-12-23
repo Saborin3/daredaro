@@ -57,7 +57,7 @@ dialog { border:4px solid var(--ink); border-radius:16px; padding:18px 20px; wid
   <h1>ダレダロウ <small>パズル</small></h1>
   <p class="lead">情報をねらう攻撃に、合う対策を重ねて止めよう。</p>
   <div id="list"></div>
-  <div class="opt"><button class="btn" id="hlp2" type="button">あそびかた</button><button class="btn" id="hin" type="button"></button><button class="btn" id="tim" type="button"></button><button class="btn" id="snd" type="button"></button><a class="btn" id="to3d" href="./">3D版(対戦もできる)へ</a></div>
+  <div class="opt"><button class="btn" id="hlp2" type="button">あそびかた</button><button class="btn" id="hin" type="button"></button><button class="btn" id="tim" type="button"></button><button class="btn" id="bgm" type="button"></button><button class="btn" id="snd" type="button"></button><a class="btn" id="to3d" href="./">3D版(対戦もできる)へ</a></div>
 </main>
 <main id="game" hidden>
   <div id="top"><button class="btn" id="bk" type="button" aria-label="やめて面をえらぶ">◀ <span id="stN"></span></button><div id="lkw"><div><span>漏えい</span><span id="lkN">0%</span></div><div id="lk" role="progressbar" aria-label="漏えい" aria-valuemin="0" aria-valuemax="100"><div id="lkB"></div></div></div><span id="tm" role="timer" aria-live="off"></span><span id="rest"></span><button class="btn" id="hlp" type="button" aria-label="あそびかた">?</button></div>
@@ -184,6 +184,43 @@ let G = null, sel = 0, P = { x: 0, y: 5 }, cells = [], busy = false;
 let ac = null;
 function tone(f, t, d, type = 'sine', v = 0.12) { if (!mem.get('snd', true)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d + 0.02); } catch (e) {} }
 const sfx = { move: () => tone(420, 0, 0.05, 'triangle', 0.06), ok: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle')), seen: () => [440, 660].forEach((f, i) => tone(f, i * 0.09, 0.15)), bad: () => [230, 170].forEach((f, i) => tone(f, i * 0.12, 0.2, 'square', 0.06)), leak: () => [330, 247, 165].forEach((f, i) => tone(f, i * 0.13, 0.24, 'sawtooth', 0.07)), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3, 'triangle')) };
+// ---- BGM(このパズル専用の曲。24小節をくりかえす。音は全部その場で作る) ----
+// lead は「音/長さ(8分音符いくつ分)」。攻撃が上の段に来たときと、残り10秒のときは、リズムが細かくなる
+const SONG = {
+  bpm: 104, chords: 'Dm7 Dm7 Gm7 Gm7 BbM7 C Dm7 A7 Dm7 Dm7 BbM7 C Dm7 Gm7 BbM7 A7 F C Gm7 Dm7 BbM7 F Gm7 A7'.split(' '),
+  lead: './64 ./2 A4/1 D5/1 F5/2 E5/2 D5/3 C5/1 A4/4 ./2 F4/1 Bb4/1 D5/2 C5/2 G4/3 A4/1 C5/4 ./2 A4/1 D5/1 F5/2 G5/2 Bb5/3 A5/1 G5/2 F5/2 F5/2 D5/2 F5/2 A5/2 G5/3 E5/1 C#5/4 A5/3 G5/1 F5/2 C5/2 E5/3 D5/1 C5/4 D5/2 F5/2 G5/2 Bb5/2 A5/6 ./2 Bb5/3 A5/1 F5/2 D5/2 C5/2 F5/2 A5/4 G5/3 F5/1 D5/2 Bb4/2 C#5/2 E5/2 A4/4',
+};
+const NOTE = { C: 0, 'C#': 1, D: 2, E: 4, F: 5, G: 7, A: 9, Bb: 10 }, KIND = { '': [0, 4, 7, 12], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], M7: [0, 4, 7, 11] }, hz = m => 440 * 2 ** ((m - 69) / 12);
+const LEAD = {}; { let s = 0; SONG.lead.split(' ').forEach(t => { const [n, l] = t.split('/'); if (n !== '.') LEAD[s] = [NOTE[n.slice(0, -1)] + 12 * (+n.slice(-1) + 1), l * 2]; s += l * 2; }); }
+const CH = SONG.chords.map(c => { const m = /^([A-G][b#]?)(.*)$/.exec(c); return { r: NOTE[m[1]], t: KIND[m[2]] }; }), STEPS = CH.length * 16, SEC = 60 / SONG.bpm / 4;
+function voice(c, out, type, f, t, d, v, cut) { const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); o.type = type; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = cut; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(v * 0.45, t + d * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + d); o.connect(l).connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); }
+let hiss = null;
+function drum(c, out, k, t, v) {
+  const g = c.createGain(); g.connect(out);
+  if (k === 'kick') { const o = c.createOscillator(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); o.start(t); o.stop(t + 0.18); return; }
+  if (!hiss || hiss.sampleRate !== c.sampleRate) { hiss = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), d = k === 'hat' ? 0.04 : 0.12; s.buffer = hiss; f.type = k === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = k === 'hat' ? 7000 : 1800; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(g); s.start(t); s.stop(t + d + 0.02);
+}
+function playStep(c, out, n, t, hot) {   // 16分音符1つぶん
+  const bar = Math.floor(n / 16), i = n % 16, { r, t: ch } = CH[bar], b = 36 + r + (r > 7 ? -12 : 0);
+  const ba = { 0: 0, 3: 0, 6: 12, 8: 7, 11: 0, 14: 12 }[i]; if (ba !== undefined) voice(c, out, 'triangle', hz(b + ba), t, SEC * 2.2, 0.2, 700);
+  if (i % 2 === 0 || hot) voice(c, out, 'triangle', hz(60 + r + ch[[0, 2, 1, 3, 2, 1, 3, 2][(hot ? i : i / 2) % 8]] - (r > 7 ? 12 : 0)), t, SEC * 1.7, i % 4 ? 0.045 : 0.06, 2600);
+  const l = LEAD[n]; if (l) voice(c, out, 'square', hz(l[0]), t, l[1] * SEC * 0.92, 0.05, 1700);
+  if (hot ? i % 4 === 0 : i === 0 || i === 10) drum(c, out, 'kick', t, 0.22);
+  if (i === 4 || i === 12) drum(c, out, 'snare', t, 0.07);
+  if (hot || i % 4 === 2) drum(c, out, 'hat', t, i % 4 === 2 ? 0.05 : 0.028);
+}
+const BG = { out: null, n: 0, t: 0, lv: 0 }, bgmOn = () => mem.get('bgm', mem.get('snd', true));
+function wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} }
+function bgmTick() {
+  if (!ac) return; const play = G && !G.over && !document.hidden && bgmOn(), lv = play ? ($('dlg').open ? 0.35 : 1) : 0;
+  if (!BG.out) { BG.out = ac.createGain(); BG.out.gain.value = 0; BG.out.connect(ac.destination); }
+  if (lv !== BG.lv) { if (!BG.lv && BG.g !== G) { BG.n = 0; BG.g = G; } BG.lv = lv; BG.out.gain.setTargetAtTime(lv * 0.8, ac.currentTime, 0.09); }
+  if (!lv || ac.state !== 'running') return; if (BG.t < ac.currentTime) BG.t = ac.currentTime + 0.03;
+  while (BG.t < ac.currentTime + 0.18) { playStep(ac, BG.out, BG.n, BG.t, G.list.some(a => a.y <= 1) || (limit() > 0 && left <= 10)); BG.n = (BG.n + 1) % STEPS; BG.t += SEC; }
+}
+function setBgm(v) { mem.set('bgm', v); wake(); bgmTick(); }
+setInterval(bgmTick, 50); ['pointerdown', 'pointerup', 'keydown'].forEach(e => addEventListener(e, () => { if (bgmOn() || mem.get('snd', true)) wake(); }, true));   // 音は、さわったあとでないと鳴らせない
 // ---- 読み上げ ----
 function say(t) { const e = $('live'); e.textContent = ''; setTimeout(() => { e.textContent = t; }, 60); }
 const placeName = (x, y) => `左から${x + 1}列、下から${ROWS - y}段`;
@@ -326,7 +363,7 @@ function toMenu() {
   if (G && G.S.endless && G.score > mem.get('best', 0)) mem.set('best', G.score);   // 途中でやめても、自己ベストは残す
   G = null; $('game').hidden = true; $('menu').hidden = false; const st = mem.get('stars', {}), nx = STAGES.findIndex((s, i) => !s.endless && !st[i]);
   $('list').innerHTML = STAGES.map((s, i) => { const n = st[i] || 0, best = mem.get('best', 0); return `<button type="button" class="stg${i === nx ? ' next' : ''}" data-i="${i}" aria-label="${s.endless ? '' : `${i + 1}面、`}${s.name}。${s.endless ? `自己ベスト${best}点` : n ? `星${n}つ` : 'まだクリアしていない'}${i === nx ? '。次はここ' : ''}"><i>${s.endless ? '∞' : i + 1}</i><span><b>${s.name}</b><small>${s.endless ? `自己ベスト ${best}点` : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : i === nx ? '次はここ' : 'まだ'}</small></span></button>`; }).join('');
-  $('list').querySelectorAll('button').forEach(b => { b.onclick = () => openStage(+b.dataset.i); }); $('snd').setAttribute('aria-pressed', mem.get('snd', true)); $('snd').textContent = '音:' + (mem.get('snd', true) ? 'オン' : 'オフ'); $('hin').setAttribute('aria-pressed', hint()); $('hin').textContent = 'ヒント:' + (hint() ? 'オン' : 'オフ(むずかしい)'); $('tim').textContent = '時間:' + (limit() ? `1段${limit()}秒` : '制限なし');
+  $('list').querySelectorAll('button').forEach(b => { b.onclick = () => openStage(+b.dataset.i); }); $('snd').setAttribute('aria-pressed', mem.get('snd', true)); $('snd').textContent = '効果音:' + (mem.get('snd', true) ? 'オン' : 'オフ'); $('bgm').setAttribute('aria-pressed', bgmOn()); $('bgm').textContent = 'BGM:' + (bgmOn() ? 'オン' : 'オフ'); $('hin').setAttribute('aria-pressed', hint()); $('hin').textContent = 'ヒント:' + (hint() ? 'オン' : 'オフ(むずかしい)'); $('tim').textContent = '時間:' + (limit() ? `1段${limit()}秒` : '制限なし');
   ($('list').querySelector('.next') || $('list').firstChild).focus({ preventScroll: true });
 }
 // 3D版でもらえる着せ替え(3D版の TITLES と同じ条件)。今回のクリアで、はじめて条件を満たしたものだけ出す
@@ -352,13 +389,13 @@ function meeting(end) {
 function help() {
   if (G && G.over) return;   // 終わったあとは、結果や会議の窓だけを出す
   const all = Object.keys(ATK);
-  dlg('あそびかた', `<ol><li><b>対策をえらぶ</b>(<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>)</li><li><b>攻撃に重ねる</b>(矢印キー、<kbd>N</kbd>で次の攻撃へ、またはタップ)</li><li><b>置く</b>(<kbd>Enter</kbd>、または同じ所をもう一度タップ)</li></ol><p>1回置くごとに、攻撃は1段上がる。いちばん上から出ると漏えい。${limit() ? `${limit()}秒置かないでいても、1段上がる(窓を開いている間は止まる。面えらびの「時間」で変えられる)。` : ''}合わない対策を重ねると、その攻撃はもう1段進む。数字がついた攻撃は、その数だけ、ちがう対策がいる。</p><p><kbd>R</kbd> 回す / <kbd>X</kbd> 手札を入れかえる(1回分使う) / <kbd>L</kbd> 攻撃を全部読み上げる / <kbd>T</kbd> 残り時間を読み上げる / <kbd>M</kbd> 会議 / <kbd>H</kbd> あそびかた / <kbd>Esc</kbd> 面をえらぶ</p><h3>攻撃と対策</h3><table><tr><th scope="col">攻撃</th><th scope="col">効く対策</th></tr>${all.map(a => `<tr><th scope="row">${ATK[a].icon} ${ATK[a].name}</th><td>${rightFor(a).map(c => CNT[c].name).join(ATK[a].both ? ' <b>と</b> ' : '、')}</td></tr>`).join('')}</table><p class="small">現実では、1つの対策だけでは足りないことも多く、いくつか重ねて守る。ゲームでは分かりやすく、代表的なものだけにしてある。参考:<a href="https://www.ipa.go.jp/security/10threats/10threats2026.html" target="_blank" rel="noopener">IPA 情報セキュリティ10大脅威 2026</a></p>`, [['とじる', back, 1]], back);
+  dlg('あそびかた', `<ol><li><b>対策をえらぶ</b>(<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>)</li><li><b>攻撃に重ねる</b>(矢印キー、<kbd>N</kbd>で次の攻撃へ、またはタップ)</li><li><b>置く</b>(<kbd>Enter</kbd>、または同じ所をもう一度タップ)</li></ol><p>1回置くごとに、攻撃は1段上がる。いちばん上から出ると漏えい。${limit() ? `${limit()}秒置かないでいても、1段上がる(窓を開いている間は止まる。面えらびの「時間」で変えられる)。` : ''}合わない対策を重ねると、その攻撃はもう1段進む。数字がついた攻撃は、その数だけ、ちがう対策がいる。</p><p><kbd>R</kbd> 回す / <kbd>X</kbd> 手札を入れかえる(1回分使う) / <kbd>L</kbd> 攻撃を全部読み上げる / <kbd>T</kbd> 残り時間を読み上げる / <kbd>B</kbd> BGMのオン・オフ / <kbd>M</kbd> 会議 / <kbd>H</kbd> あそびかた / <kbd>Esc</kbd> 面をえらぶ</p><h3>攻撃と対策</h3><table><tr><th scope="col">攻撃</th><th scope="col">効く対策</th></tr>${all.map(a => `<tr><th scope="row">${ATK[a].icon} ${ATK[a].name}</th><td>${rightFor(a).map(c => CNT[c].name).join(ATK[a].both ? ' <b>と</b> ' : '、')}</td></tr>`).join('')}</table><p class="small">現実では、1つの対策だけでは足りないことも多く、いくつか重ねて守る。ゲームでは分かりやすく、代表的なものだけにしてある。参考:<a href="https://www.ipa.go.jp/security/10threats/10threats2026.html" target="_blank" rel="noopener">IPA 情報セキュリティ10大脅威 2026</a></p>`, [['とじる', back, 1], [`BGM:${bgmOn() ? 'オン' : 'オフ'}`, () => { setBgm(!bgmOn()); help(); const b = $('dF').lastChild; b.focus({ preventScroll: true }); }]], back);
 }
 function quit() { if (!G || G.over) return; dlg('やめる?', '<p>この面は、はじめからになる。</p>', [['つづける', back, 1], ['面をえらぶ', toMenu]], back); }
 const doSwap = () => { if (G && !G.over && !busy) after(swap(G)); };
 [0, 1, 2].forEach(i => { $('h' + i).onclick = () => choose(i); });
 $('put').onclick = doPlace; $('rot').onclick = rotate; $('swp').onclick = doSwap; $('msg').onclick = () => { if ($('msg').classList.contains('more')) readMsg(); }; $('meet').onclick = () => meeting(false); $('hlp').onclick = $('hlp2').onclick = help; $('bk').onclick = quit;
-$('snd').onclick = () => { mem.set('snd', !mem.get('snd', true)); keep('snd'); sfx.ok(); }; $('hin').onclick = () => { mem.set('hint', !hint()); keep('hin'); }; $('tim').onclick = () => { mem.set('time', LIMITS[(LIMITS.indexOf(limit()) + 1) % LIMITS.length]); keep('tim'); };
+$('bgm').onclick = () => { setBgm(!bgmOn()); keep('bgm'); }; $('snd').onclick = () => { mem.set('bgm', bgmOn()); mem.set('snd', !mem.get('snd', true)); keep('snd'); sfx.ok(); }; $('hin').onclick = () => { mem.set('hint', !hint()); keep('hin'); }; $('tim').onclick = () => { mem.set('time', LIMITS[(LIMITS.indexOf(limit()) + 1) % LIMITS.length]); keep('tim'); };
 const keep = id => { toMenu(); $(id).focus(); };
 addEventListener('keydown', e => {
   if ($('dlg').open || !G || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), t = e.target, onCell = t === document.body || t.classList.contains('cell');
@@ -367,7 +404,7 @@ addEventListener('keydown', e => {
   if (e.repeat) { if (k === 'enter' || k === ' ') e.preventDefault(); return; }
   if (k >= '1' && k <= '3') { e.preventDefault(); return choose(+k - 1); }
   if ((k === 'enter' || k === ' ') && onCell) { e.preventDefault(); return doPlace(); }
-  const f = { r: rotate, n: nextAtk, x: doSwap, m: () => meeting(false), h: help, escape: quit, t: () => say(limit() ? `あと${Math.max(0, Math.ceil(left))}秒` : '時間制限なし'), l: () => { say(listText()); msg('', listText()); } }[k]; if (f) { e.preventDefault(); f(); }
+  const f = { r: rotate, n: nextAtk, x: doSwap, m: () => meeting(false), h: help, escape: quit, b: () => { setBgm(!bgmOn()); say('BGM' + (bgmOn() ? 'オン' : 'オフ')); }, t: () => say(limit() ? `あと${Math.max(0, Math.ceil(left))}秒` : '時間制限なし'), l: () => { say(listText()); msg('', listText()); } }[k]; if (f) { e.preventDefault(); f(); }
 });
 build(); if (!has3d) $('to3d').hidden = true;   // 3D版は、同じ所に index.html があるときだけ
 toMenu();
