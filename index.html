@@ -40,7 +40,14 @@ kbd { font:800 14px/1 var(--b); border:2px solid currentColor; border-radius:5px
 
 <style>
 /* タイトル:首からさげる入館証 */
-#title { justify-content:flex-start; padding-left:max(4vw,14px); }
+#title { justify-content:flex-start; padding-left:max(4vw,14px); padding-right:max(4vw,14px); gap:max(3vw,14px); }
+/* タイトルの右:パズル版への大きい入口 */
+#tPz { flex:1 1 0; min-width:0; max-width:540px; margin:auto; display:flex; align-items:center; gap:clamp(12px,2vw,26px); padding:clamp(12px,2vw,26px); background:#0b1a22; color:#fff; border:4px solid var(--ink); outline:4px solid var(--yellow); outline-offset:-8px; border-radius:18px; box-shadow:0 6px 0 var(--ink); text-decoration:none; line-height:1.4; } #tPz:hover { background:#17313d; } #tPz:active { transform:translateY(4px); box-shadow:0 2px 0 var(--ink); } #tPz:focus-visible { outline-width:7px; }
+#tPz svg { flex:0 1 38%; min-width:0; max-width:190px; background:#0c0c0c; border:3px solid #8fa1ab; border-radius:6px; } .pzt { flex:1 1 0; min-width:0; display:block; } .pzt > * { display:block; } .pzt em { font-style:normal; font-weight:800; font-size:clamp(14px,1.7vw,19px); color:var(--yellow); } .pzt > b { font:400 clamp(27px,4.4vw,50px)/1.25 var(--t); white-space:nowrap; } .pzt > span { font-size:clamp(14px,1.5vw,18px); } .pzt i { font-style:normal; font-weight:800; font-size:clamp(17px,2vw,22px); background:var(--yellow); color:var(--ink); border-radius:10px; padding:6px 14px; margin-top:10px; width:max-content; max-width:100%; }
+.pass .in .btn kbd { display:inline-block; vertical-align:middle; line-height:1; margin-block:-4px 0; } .pass .in .btn span { margin-top:5px; }
+@media (min-width:600px) and (max-width:899px) { #title .pass { flex:0 1 54%; min-width:0; } #tPz { flex-direction:column; text-align:center; gap:8px; } #tPz svg { flex:none; width:110px; } .pzt { flex:none; width:100%; } .pzt i { margin-inline:auto; } }
+@media (min-width:600px) and (max-width:899px) and (max-height:480px) { #tPz { position:sticky; top:0; } #tPz svg { width:84px; } .pzt > span { display:none !important; } }
+@media (max-width:599px) { #title { flex-direction:column; justify-content:flex-start; } #title .pass { margin:0 auto; flex:none; } #title .strap { display:none; } #tPz { order:-1; flex:none; width:100%; max-width:420px; margin:0 auto; padding:14px; } #tPz svg { max-width:84px; } .pzt > span { display:none !important; } .pzt i { margin-top:4px; padding:2px 12px; } }
 .pass { position:relative; width:min(430px,100%); margin-top:54px; background:#fff; border:4px solid var(--ink); border-radius:22px; }
 .pass::before { content:""; position:absolute; left:50%; top:12px; width:74px; height:14px; margin-left:-37px; border-radius:7px; background:var(--sea2); border:3px solid var(--ink); z-index:1; }
 .strap { position:absolute; left:50%; margin-left:-17px; bottom:100%; width:34px; height:60vh; background:var(--red); border-inline:4px solid var(--ink); }
@@ -59,9 +66,10 @@ kbd { font:800 14px/1 var(--b); border:2px solid currentColor; border-radius:5px
       <button class="btn" id="goPC">PCで出社する <kbd class="kh">Enter</kbd><span>キーボードとマウスで遊ぶ</span></button>
       <button class="btn" id="goTouch">スマホ・タブレットで出社する<span>画面のスティックとボタンで遊ぶ</span></button>
       <p class="small" id="bestLine"></p>
-      <nav><a href="puzzle.html">パズル版(かんたん)</a><button id="tRank">ランキング</button><button id="tHow">あそびかた</button><button id="tAsk">お問い合わせ</button><a href="https://saborin3.github.io/">ほかの作品</a></nav>
+      <nav><button id="tRank">ランキング</button><button id="tHow">あそびかた</button><button id="tAsk">お問い合わせ</button><a href="https://saborin3.github.io/">ほかの作品</a></nav>
     </div>
   </div>
+  <a id="tPz" href="puzzle.html"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="1" y="1" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="31" y="1" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="61" y="1" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="91" y="1" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="1" y="21" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="31" y="21" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="61" y="21" width="28" height="18" rx="2" fill="#c43a00"/><rect x="91" y="21" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="1" y="41" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="31" y="41" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="61" y="41" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="91" y="41" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="1" y="61" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="31" y="61" width="28" height="18" rx="2" fill="#6cc3f2"/><rect x="61" y="61" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="91" y="61" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="1" y="81" width="28" height="18" rx="2" fill="#E69F00"/><rect x="31" y="81" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="61" y="81" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="91" y="81" width="28" height="18" rx="2" fill="#2fc495"/><rect x="1" y="101" width="28" height="18" rx="2" fill="#e49ac3"/><rect x="31" y="101" width="28" height="18" rx="2" fill="#141a1d" stroke="#46545d"/><rect x="61" y="101" width="28" height="18" rx="2" fill="#2fc495"/><rect x="91" y="101" width="28" height="18" rx="2" fill="#E69F00"/><path d="M31 41h28v38h-28z" fill="none"/><rect x="29" y="59" width="32" height="22" rx="3" fill="none" stroke="#F0E442" stroke-width="4"/></svg><span class="pzt"><em>はじめての人はここから</em><b>パズル版</b><span>攻撃に、合う対策を重ねて消す。時間制限なし</span><i>あそぶ <kbd class="kh">P</kbd></i></span></a>
 </section>
 
 <style>
@@ -3276,6 +3284,12 @@ function openSettings() {
 // お知らせ。新しいものを上に足す。id を大きくすると、ホームに「!」が出る
 const NEWS = [
   {
+    id: 8,
+    date: '2026/12/23',
+    title: 'タイトルを見やすくしました',
+    items: ['タイトルの右に、パズル版の大きい入口をつけました(P キーでも開けます)', 'パズル版の2マス・3マスのブロックが、1つの形に見えるようになりました'],
+  },
+  {
     id: 7,
     date: '2026/12/23',
     title: 'パズル版とつながりました',
@@ -3285,7 +3299,7 @@ const NEWS = [
     id: 6,
     date: '2026/12/23',
     title: 'パズル版ができました',
-    items: ['時間制限なしで、攻撃と対策を1つずつおぼえられます。タイトルの「パズル版」からどうぞ'],
+    items: ['時間制限なしで、攻撃と対策を1つずつおぼえられます。タイトルの大きい「パズル版」からどうぞ'],
   },
   {
     id: 5,
@@ -6498,7 +6512,14 @@ addEventListener('pageshow', e => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && G.mode === 'home') refreshHome();
 });
-if (!PZ_ON) document.querySelector('#title a[href="puzzle.html"]').style.display = 'none'; // パズル版がとなりに置かれていない所では、リンクを出さない
+if (!PZ_ON) $('tPz').style.display = 'none'; // パズル版がとなりに置かれていない所では、リンクを出さない
+// タイトルで P を押すと、パズル版へ
+addEventListener('keydown', e => {
+  if (G.mode === 'title' && PZ_ON && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'p') {
+    e.preventDefault();
+    location.href = 'puzzle.html';
+  }
+});
 </script>
 </body>
 </html>

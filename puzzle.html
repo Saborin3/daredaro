@@ -28,7 +28,11 @@ body:has(#game:not([hidden])) { background:#0b1a22; }
 #board { min-height:0; background:#0c0c0c; border:3px solid #8fa1ab; border-radius:6px; padding:4px; display:grid; grid-template:repeat(6,minmax(0,1fr)) / 30px repeat(4,minmax(0,1fr)); gap:3px; } .row { display:contents; }
 .zl { grid-column:1; display:grid; place-items:center; font-weight:900; font-size:var(--zs,14px); line-height:1; background:#0c0c0c; border:2px solid currentColor; border-radius:3px; overflow:hidden; } .zl span { text-align:center; line-height:1.15; } .zl.z0 { color:#6fe3b4; } .zl.z1 { color:#F0E442; } .zl.z2 { color:#ff9d70; } .cell.z0 { background:#0b1511; } .cell.z1 { background:#15140a; } .cell.z2 { background:#1b0f0a; }
 .cell { position:relative; border:1px solid #46545d; border-radius:3px; color:#fff; padding:0; min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; overflow:hidden; } .cell.atk { color:#0c0c0c; border:0; box-shadow:inset 3px 3px 0 rgba(255,255,255,.55),inset -3px -3px 0 rgba(0,0,0,.38); } .cell.k-mail { background:#E69F00; } .cell.k-key { background:#6cc3f2; } .cell.k-dev { background:#2fc495; } .cell.k-out { background:#e49ac3; } .cell.k-two { background:#f1f1f1; } .cell .ic { font-size:var(--ic,20px); line-height:1.1; } .noic .ic { display:none; } .cell b { font-size:var(--fs,16px); line-height:1.06; font-weight:900; } .cell b span { display:block; white-space:nowrap; } .cell.atk.hot { background:#c43a00; color:#fff; } .cell.atk { overflow:visible; } .tag { position:absolute; top:-4px; right:-3px; z-index:2; border:2px solid var(--ink); font-style:normal; font:900 calc(var(--fs,16px)*.8)/1.15 var(--t); min-width:1.2em; background:#fff; color:var(--ink); border-radius:6px; }
-.tag.num { right:auto; left:-3px; background:var(--yellow); } .cell.on { box-shadow:0 0 0 2px #0c0c0c,0 0 0 6px var(--yellow); overflow:visible; z-index:1; } .cell.on:not(.atk) { background:#4a4714; border-color:var(--yellow); } .cell.on.no { box-shadow:0 0 0 2px #0c0c0c; outline:3px dashed #fff; outline-offset:-1px; background:#2b3338; } .cell:focus-visible { outline:none; } .cell.on.no:focus-visible { outline:3px dashed #fff; outline-offset:-1px; }
+.tag.num { right:auto; left:-3px; background:var(--yellow); } .cell.on.no:not(.atk) { background:#2b3338; } .cell.on { box-shadow:none; border:0; } .cell.fill.hot { background:#c43a00; } #ghost b { position:absolute; } .cell:focus-visible { outline:none; }
+/* 置く場所の枠:ブロックの形にそって、1本の線でかこむ */
+#board { position:relative; } #ghost { position:absolute; inset:0; pointer-events:none; z-index:1; } #ghost i { position:absolute; border:0 solid var(--yellow); } #ghost.no i { border-color:#fff; border-style:dashed; }
+/* 暗い背景でも外がわの線が見えるようにして、上・左右のはしをそろえる */
+#game #top,#game .card,#game #msg { border-color:#8fa1ab; } #game #top { border-radius:6px; } #game .card,#game #msg { border-radius:6px; } #game .card[aria-pressed=true] { border-color:var(--yellow); box-shadow:none; } #game #msg { border-width:3px; box-shadow:inset 7px 0 0 #8fa1ab; padding-left:18px; } #game #msg.ok { box-shadow:inset 7px 0 0 #007a58; } #game #msg.bad { box-shadow:inset 7px 0 0 var(--red); } #game #acts .btn { border-color:#8fa1ab; box-shadow:none; border-radius:6px; } #game #acts .btn.go { border-color:var(--yellow); }
 #side { min-height:0; min-width:0; display:flex; flex-direction:column; gap:7px; } #hand { display:grid; gap:6px; } .card { display:flex; align-items:center; gap:8px; text-align:left; background:#fff; border:3px solid var(--ink); border-radius:11px; padding:4px 9px; min-height:50px; line-height:1.25; width:100%; } .card[aria-pressed=true] { background:var(--yellow); box-shadow:inset 0 0 0 2px var(--ink); } .card .ic { font-size:22px; } .ct { flex:1; min-width:0; } .ct b,.ct small { display:block; } .ct small { font-size:14px; } .sh { display:grid; grid-auto-rows:11px; gap:2px; flex:none; } .sh i { background:var(--ink); border-radius:2px; }
 #acts { display:flex; flex-wrap:wrap; gap:7px; } #acts .btn { flex:1 1 auto; min-height:44px; padding:2px 10px; font-size:16px; white-space:nowrap; } #put { flex-grow:2 !important; }
 #msg { flex:1 1 60px; min-height:52px; overflow:auto; background:#fff; border:3px solid var(--ink); border-left-width:10px; border-radius:11px; padding:6px 10px; font-size:16px; line-height:1.5; } #msg.more { position:relative; cursor:pointer; overflow:hidden; padding-right:4.9em; } #msg.more::after { content:'くわしく'; position:absolute; bottom:5px; right:6px; background:var(--ink); color:#fff; font-weight:800; font-size:.85em; line-height:1.5; border-radius:7px; padding:0 8px; } .full b { font-size:1.15em; } .full { line-height:1.7; } #msg.ok { background:#e2f5ee; border-left-color:#007a58; } #msg.bad { background:#ffece2; border-left-color:var(--red); }
@@ -195,6 +199,18 @@ function build() {
   const b = $('board'); b.innerHTML = ''; cells = [];
   for (let y = 0; y < ROWS; y++) { const r = document.createElement('div'); r.setAttribute('role', 'row'); r.className = 'row'; if (y % 2 === 0) { const z = document.createElement('div'); z.className = 'zl z' + zoneOf(y); z.setAttribute('aria-hidden', 'true'); z.style.gridRow = `${y + 1} / span 2`; z.innerHTML = `<span>${['入<br>口', '拡<br>大', '被<br>害'][zoneOf(y)]}</span>`; b.appendChild(z); }
     for (let x = 0; x < COLS; x++) { const c = document.createElement('button'); c.type = 'button'; c.tabIndex = -1; c.setAttribute('role', 'gridcell'); c.style.gridArea = `${y + 1} / ${x + 2}`; c.onclick = () => tap(x, y); r.appendChild(c); cells.push(c); } b.appendChild(r); }
+  const g = document.createElement('div'); g.id = 'ghost'; g.setAttribute('aria-hidden', 'true'); b.appendChild(g);
+}
+// 置く場所の枠。となりのマスとつながる所には線を引かない
+function drawGhost() {
+  if (!G || !cells[0]) return; const g = $('ghost'), u = under(), has = (x, y) => u.some(([a, b]) => a === x && b === y), W = 5, c0 = cells[0], c1 = cells[1], o = (c1.offsetLeft - c0.offsetLeft - c0.offsetWidth) / 2, out = []; g.className = canPlace(G, sel, P.x, P.y) ? '' : 'no';
+  for (const [x, y] of u) {
+    const c = cells[y * COLS + x], l = has(x - 1, y), r = has(x + 1, y), t = has(x, y - 1), b = has(x, y + 1), X = c.offsetLeft - o, Y = c.offsetTop - o, w = c.offsetWidth + o * 2, h = c.offsetHeight + o * 2, B = v => (v ? 0 : W) + 'px';
+    const bg = getComputedStyle(c).backgroundColor, gx = o * 2; if (r) out.push(`<b style="left:${c.offsetLeft + c.offsetWidth - 1}px;top:${c.offsetTop}px;width:${gx + 2}px;height:${c.offsetHeight}px;background:${bg}"></b>`); if (b) out.push(`<b style="left:${c.offsetLeft}px;top:${c.offsetTop + c.offsetHeight - 1}px;width:${c.offsetWidth}px;height:${gx + 2}px;background:${bg}"></b>`);
+    out.push(`<i style="left:${X}px;top:${Y}px;width:${w}px;height:${h}px;border-width:${B(t)} ${B(r)} ${B(b)} ${B(l)}"></i>`);
+    for (const [dx, dy, p] of [[1, -1, r && t], [1, 1, r && b], [-1, 1, l && b], [-1, -1, l && t]]) if (p && !has(x + dx, y + dy)) out.push(`<i style="left:${dx > 0 ? X + w - W : X}px;top:${dy > 0 ? Y + h - W : Y}px;width:${W}px;height:${W}px;background:${g.className ? '#fff' : 'var(--yellow)'}"></i>`);   // 内がわの角
+  }
+  g.innerHTML = out.join('');
 }
 // 字の大きさ:マスに入る、いちばん大きい字にする。端末の「文字を大きく」の設定ではみ出さないよう、実際の倍率を測ってから決める
 let fitting = false;
@@ -204,7 +220,7 @@ function fit() {
   const p = $('probe'), s = p.getBoundingClientRect().width / 100 || 1, r = cells[0].getBoundingClientRect(), w = r.width - 10, h = r.height - 8;
   const icon = h > 84, fs = Math.max(11, Math.min(34, w / 3.05, (icon ? h * 0.62 : h) / 2.12)), z = $('board').querySelector('.zl').getBoundingClientRect(), st = $('board').style;
   st.setProperty('--fs', fs / s + 'px'); st.setProperty('--ic', (icon ? h * 0.3 : 0) / s + 'px'); st.setProperty('--zs', Math.min(24, z.width - 8, z.height / 2.5) / s + 'px'); $('board').classList.toggle('noic', !icon);
-  const m = $('msg'); m.classList.toggle('more', m.scrollHeight > m.clientHeight + 4); requestAnimationFrame(() => { fitting = false; });
+  drawGhost(); const m = $('msg'); m.classList.toggle('more', m.scrollHeight > m.clientHeight + 4); requestAnimationFrame(() => { fitting = false; });
 }
 new ResizeObserver(fit).observe($('board')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 const now = () => G.hand[sel];
@@ -216,12 +232,14 @@ function sayAim() { const h = under().map(([x, y]) => at(G, x, y)).filter(Boolea
 function focusB() { const [x, y] = under()[0]; cells.forEach(c => { c.tabIndex = -1; }); const c = cells[y * COLS + x]; c.tabIndex = 0; c.focus({ preventScroll: true }); }
 function paint() {
   const u = under().map(([x, y]) => y * COLS + x), can = canPlace(G, sel, P.x, P.y);
+  const lead = under().map(([x, y]) => at(G, x, y)).filter(Boolean).sort((a, b) => a.y - b.y)[0], fill = lead ? ` fill k-${ATK[lead.k].col}${lead.y === 0 && !lead.hold ? ' hot' : ''}` : '';   // 空いているマスも、重ねた攻撃と同じ色にして、1つのブロックに見せる
   cells.forEach((c, i) => {
     const x = i % COLS, y = Math.floor(i / COLS), a = at(G, x, y), on = u.includes(i);
-    c.className = `cell z${zoneOf(y)}${a ? ' atk k-' + ATK[a.k].col : ''}${a && y === 0 && !a.hold ? ' hot' : ''}${on ? (can ? ' on' : ' on no') : ''}`;
+    c.className = `cell z${zoneOf(y)}${a ? ' atk k-' + ATK[a.k].col : ''}${a && y === 0 && !a.hold ? ' hot' : ''}${on ? (can ? ' on' : ' on no') + (a ? '' : fill) : ''}`;
     const h = a ? `<span class="ic" aria-hidden="true">${ATK[a.k].icon}</span><b>${ATK[a.k].two.map(t => `<span>${t}</span>`).join('')}</b>${a.hold ? '<i class="tag">止</i>' : y === 0 ? '<i class="tag">!</i>' : ''}${ATK[a.k].both ? `<i class="tag num">${need(a).length}</i>` : ''}` : ''; if (c.dataset.h !== h) { c.innerHTML = h; c.dataset.h = h; }
     c.setAttribute('aria-label', `${placeName(x, y)}、${ZONES[zoneOf(y)]}、${a ? `${ATK[a.k].name}。${ATK[a.k].steps[zoneOf(y)]}${a.hold ? '。足止め中' : y === 0 ? '。次で漏れる' : ''}${rest(a)}` : '空き'}${on ? '、いま選んでいる場所' : ''}`);
   });
+  drawGhost();
   G.hand.forEach((h, i) => {
     const b = $('h' + i), w = Math.max(...h.s.map(c => c[0])) + 1, hh = Math.max(...h.s.map(c => c[1])) + 1; b.setAttribute('aria-pressed', i === sel); b.hidden = false;
     b.innerHTML = `<kbd>${i + 1}</kbd><span class="ic" aria-hidden="true">${CNT[h.c].icon}</span><span class="ct"><b>${CNT[h.c].name}</b><small>${hint() || h.c === 'watch' ? target(h.c) : CNT[h.c].job}</small></span>${G.S.shapes[0].length > 1 || G.S.shapes.length > 1 ? `<span class="sh" aria-hidden="true" style="grid-template-columns:repeat(${w},11px)">${h.s.map(([x, y]) => `<i style="grid-area:${y + 1}/${x + 1}"></i>`).join('')}</span>` : ''}`;
