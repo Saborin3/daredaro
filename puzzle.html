@@ -50,6 +50,8 @@ dialog { border:4px solid var(--ink); border-radius:16px; padding:18px 20px; wid
 #eff { display:none; } .tight #eff { display:block; background:#fff; border-radius:8px; padding:1px 8px; font-weight:800; font-size:14px; line-height:1.35; } .tight #hand { grid-template-columns:repeat(3,minmax(0,1fr)); } .tight #hand .card { flex-direction:column; justify-content:center; gap:3px; padding:3px 4px; min-height:44px; text-align:center; } .tight .ct { flex:none; display:block; width:100%; } .tight .ct small,.tight .card .ic,.tight .card kbd { display:none; } .tight .ct b { font-size:14px; line-height:1.15; overflow-wrap:anywhere; } .tight .sh { grid-auto-rows:8px; gap:2px; } .tight #acts { gap:4px; flex-wrap:nowrap; } .tight #acts .btn { padding:0 3px; font-size:13px; min-height:38px; flex:1 1 auto; } .tight #acts kbd { display:none; }
 .tiny #msg { height:58px; min-height:58px; } .tiny #eff { font-size:12px; } .tiny .ct b { font-size:12.5px; }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+@media (max-width:340px) { #top { gap:4px; } #lkw { min-width:44px; } #rest b { font-size:17px; } }
+@media (max-width:300px) { #tm { min-width:2em; padding:0 3px 4px; } #tm b { font-size:17px; } #lkw div:first-child span:first-child { font-size:12px; } #rest { font-size:12px; } #top .btn { padding:0 5px; font-size:13px; } }
 </style>
 </head>
 <body>
@@ -177,7 +179,8 @@ const stars = g => (g.leak === 0 ? 3 : g.leak <= 40 ? 2 : 1);
 
 // ============ 画面 ============
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const mem = { get(k, d) { try { const v = localStorage.getItem('daredaro_pz_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('daredaro_pz_' + k, JSON.stringify(v)); } catch (e) {} } };
+const memo = {}, memOk = { stars: v => v && typeof v === 'object' && !Array.isArray(v), best: v => Number.isFinite(v) };   // 保存できないブラウザでは、開いている間だけ memo に覚えておく。こわれた記録は使わない
+const mem = { get(k, d) { if (k in memo) return memo[k]; try { const s = localStorage.getItem('daredaro_pz_' + k), v = s === null ? null : JSON.parse(s); return v === null || (memOk[k] && !memOk[k](v)) ? d : v; } catch (e) { return d; } }, set(k, v) { memo[k] = v; try { localStorage.setItem('daredaro_pz_' + k, JSON.stringify(v)); } catch (e) {} } };
 { const o = mem.get('stars', null); if (o && !mem.get('v2', false)) { const n = {}; for (const k in o) n[+k >= 6 ? +k + 1 : k] = o[k]; mem.set('stars', n); } mem.set('v2', true); }   // 面を1つ足したので、前の星の番号をずらす
 let G = null, sel = 0, P = { x: 0, y: 5 }, cells = [], busy = false;
 // ---- 音(その場で作る短い音だけ) ----
@@ -185,7 +188,7 @@ let ac = null;
 function tone(f, t, d, type = 'sine', v = 0.12) { if (!mem.get('snd', true)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d + 0.02); } catch (e) {} }
 const sfx = { move: () => tone(420, 0, 0.05, 'triangle', 0.06), ok: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle')), seen: () => [440, 660].forEach((f, i) => tone(f, i * 0.09, 0.15)), bad: () => [230, 170].forEach((f, i) => tone(f, i * 0.12, 0.2, 'square', 0.06)), leak: () => [330, 247, 165].forEach((f, i) => tone(f, i * 0.13, 0.24, 'sawtooth', 0.07)), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3, 'triangle')) };
 // ---- BGM(このパズル専用の曲。24小節をくりかえす。音は全部その場で作る) ----
-// lead は「音/長さ(8分音符いくつ分)」。攻撃が上の段に来たときと、残り10秒のときは、リズムが細かくなる
+// lead は「音/長さ(8分音符いくつ分)」。攻撃が上の段に来たときと、残り時間が少ないときは、リズムが細かくなる
 const SONG = {
   bpm: 104, chords: 'Dm7 Dm7 Gm7 Gm7 BbM7 C Dm7 A7 Dm7 Dm7 BbM7 C Dm7 Gm7 BbM7 A7 F C Gm7 Dm7 BbM7 F Gm7 A7'.split(' '),
   lead: './64 ./2 A4/1 D5/1 F5/2 E5/2 D5/3 C5/1 A4/4 ./2 F4/1 Bb4/1 D5/2 C5/2 G4/3 A4/1 C5/4 ./2 A4/1 D5/1 F5/2 G5/2 Bb5/3 A5/1 G5/2 F5/2 F5/2 D5/2 F5/2 A5/2 G5/3 E5/1 C#5/4 A5/3 G5/1 F5/2 C5/2 E5/3 D5/1 C5/4 D5/2 F5/2 G5/2 Bb5/2 A5/6 ./2 Bb5/3 A5/1 F5/2 D5/2 C5/2 F5/2 A5/4 G5/3 F5/1 D5/2 Bb4/2 C#5/2 E5/2 A4/4',
@@ -217,7 +220,7 @@ function bgmTick() {
   if (!BG.out) { BG.out = ac.createGain(); BG.out.gain.value = 0; BG.out.connect(ac.destination); }
   if (lv !== BG.lv) { if (!BG.lv && BG.g !== G) { BG.n = 0; BG.g = G; } BG.lv = lv; BG.out.gain.setTargetAtTime(lv * 0.8, ac.currentTime, 0.09); }
   if (!lv || ac.state !== 'running') return; if (BG.t < ac.currentTime) BG.t = ac.currentTime + 0.03;
-  while (BG.t < ac.currentTime + 0.18) { playStep(ac, BG.out, BG.n, BG.t, G.list.some(a => a.y <= 1) || (limit() > 0 && left <= 10)); BG.n = (BG.n + 1) % STEPS; BG.t += SEC; }
+  while (BG.t < ac.currentTime + 0.18) { playStep(ac, BG.out, BG.n, BG.t, G.list.some(a => a.y <= 1) || (limit() > 0 && left <= warnAt())); BG.n = (BG.n + 1) % STEPS; BG.t += SEC; }
 }
 function setBgm(v) { mem.set('bgm', v); wake(); bgmTick(); }
 setInterval(bgmTick, 50); ['pointerdown', 'pointerup', 'keydown'].forEach(e => addEventListener(e, () => { if (bgmOn() || mem.get('snd', true)) wake(); }, true));   // 音は、さわったあとでないと鳴らせない
@@ -233,18 +236,18 @@ const shapeName = s => { const w = Math.max(...s.map(c => c[0])) + 1, h = Math.m
 const target = c => (c === 'watch' ? 'どの攻撃も1段もどして足止め' : Object.keys(CNT[c].why).filter(a => G.S.atk.includes(a)).map(a => ATK[a].short).join('・') + 'に効く');
 const hint = () => mem.get('hint', true);
 // ---- 時間:1段ごとの制限。窓を開いている間と、ほかの画面を見ている間は止まる ----
-const LIMITS = [30, 60, 0], limit = () => { const v = mem.get('time', 30); return LIMITS.includes(v) ? v : 30; };
+const LIMITS = [10, 30, 60, 0], limit = () => { const v = mem.get('time', 10); return LIMITS.includes(v) ? v : 10; }, warnAt = () => (limit() > 10 ? 10 : 3);   // warnAt:残り何秒で赤くするか
 let left = 0, last = 0, lastN = -1;
 function resetTime() { left = limit(); last = performance.now(); lastN = -1; showTime(); }
 function showTime() {
   const e = $('tm'), L = limit(), n = Math.max(0, Math.ceil(left)); e.hidden = !L; if (!L || n === lastN) return; lastN = n;
-  e.innerHTML = `<small>あと</small><b>${n}</b><small>秒</small>`; e.style.setProperty('--p', left / L); e.classList.toggle('hurry', n <= 10);
+  e.innerHTML = `<small>あと</small><b>${n}</b><small>秒</small>`; e.style.setProperty('--p', left / L); e.classList.toggle('hurry', n <= warnAt());
 }
 function tickTime() {
   const t = performance.now(), d = (t - last) / 1000; last = t;
   if (!G || G.over || !limit() || busy || $('dlg').open || document.hidden || $('game').hidden) return;
   const was = left; left -= Math.min(d, 0.5); showTime();
-  if (was > 10 && left <= 10) { tone(880, 0, 0.12, 'triangle', 0.07); say('あと10秒'); } else if (left > 0 && left <= 3 && Math.ceil(was) !== Math.ceil(left)) tone(700, 0, 0.06, 'triangle', 0.06);
+  if (was > warnAt() && left <= warnAt()) { tone(880, 0, 0.12, 'triangle', 0.07); say(`あと${warnAt()}秒`); } else if (left > 0 && left <= 3 && Math.ceil(was) !== Math.ceil(left)) tone(700, 0, 0.06, 'triangle', 0.06);
   if (left <= 0) timeUp();
 }
 function timeUp() {   // ねらっていた攻撃が上がったら、枠もいっしょに動かす。ボタンを選んでいる人のフォーカスは動かさない
@@ -308,7 +311,7 @@ function paint() {
   $('eff').textContent = `${CNT[now().c].name}:${hint() || now().c === 'watch' ? target(now().c) : CNT[now().c].job}`;
   $('rot').hidden = G.S.shapes === S1; $('put').disabled = !can;
   $('lkN').textContent = G.leak + '%'; $('lkB').style.width = G.leak + '%'; $('lk').setAttribute('aria-valuenow', G.leak);
-  $('rest').innerHTML = G.S.endless ? `点 <b>${G.score}</b>` : `残り <b>${G.left + G.list.length}</b>`; $('stN').textContent = G.S.endless ? 'おわりなし' : `${G.i + 1}面`;
+  $('rest').innerHTML = G.S.endless ? `点 <b>${G.score}</b>` : `残り <b>${G.left + G.list.length}</b>`; $('stN').textContent = G.S.endless ? '∞' : `${G.i + 1}面`;
   const m = $('meet'); m.hidden = !G.cs || G.cs.caught; if (G.cs) { m.innerHTML = `会議 ${G.cs.n}/3 <kbd>M</kbd>`; m.setAttribute('aria-label', `会議。手がかり${G.cs.n}つ、全部で3つ`); m.disabled = !G.cs.n; m.classList.toggle('go', G.cs.n === 3); }
 }
 function choose(i) { if (!G || G.over || !G.hand[i]) return; const [x, y] = under()[0]; sel = i; aim(x, y); sfx.move(); paint(); focusB(); say(`${CNT[now().c].name}を選んだ。${G.S.shapes === S1 ? '' : shapeName(now().s) + '。'}${hint() || now().c === 'watch' ? target(now().c) : CNT[now().c].job}`); }
@@ -362,7 +365,7 @@ function openStage(i) {
 function toMenu() {
   if (G && G.S.endless && G.score > mem.get('best', 0)) mem.set('best', G.score);   // 途中でやめても、自己ベストは残す
   G = null; $('game').hidden = true; $('menu').hidden = false; const st = mem.get('stars', {}), nx = STAGES.findIndex((s, i) => !s.endless && !st[i]);
-  $('list').innerHTML = STAGES.map((s, i) => { const n = st[i] || 0, best = mem.get('best', 0); return `<button type="button" class="stg${i === nx ? ' next' : ''}" data-i="${i}" aria-label="${s.endless ? '' : `${i + 1}面、`}${s.name}。${s.endless ? `自己ベスト${best}点` : n ? `星${n}つ` : 'まだクリアしていない'}${i === nx ? '。次はここ' : ''}"><i>${s.endless ? '∞' : i + 1}</i><span><b>${s.name}</b><small>${s.endless ? `自己ベスト ${best}点` : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : i === nx ? '次はここ' : 'まだ'}</small></span></button>`; }).join('');
+  $('list').innerHTML = STAGES.map((s, i) => { const n = Math.max(0, Math.min(3, Math.floor(+st[i]) || 0)), best = mem.get('best', 0); return `<button type="button" class="stg${i === nx ? ' next' : ''}" data-i="${i}" aria-label="${s.endless ? '' : `${i + 1}面、`}${s.name}。${s.endless ? `自己ベスト${best}点` : n ? `星${n}つ` : 'まだクリアしていない'}${i === nx ? '。次はここ' : ''}"><i>${s.endless ? '∞' : i + 1}</i><span><b>${s.name}</b><small>${s.endless ? `自己ベスト ${best}点` : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : i === nx ? '次はここ' : 'まだ'}</small></span></button>`; }).join('');
   $('list').querySelectorAll('button').forEach(b => { b.onclick = () => openStage(+b.dataset.i); }); $('snd').setAttribute('aria-pressed', mem.get('snd', true)); $('snd').textContent = '効果音:' + (mem.get('snd', true) ? 'オン' : 'オフ'); $('bgm').setAttribute('aria-pressed', bgmOn()); $('bgm').textContent = 'BGM:' + (bgmOn() ? 'オン' : 'オフ'); $('hin').setAttribute('aria-pressed', hint()); $('hin').textContent = 'ヒント:' + (hint() ? 'オン' : 'オフ(むずかしい)'); $('tim').textContent = '時間:' + (limit() ? `1段${limit()}秒` : '制限なし');
   ($('list').querySelector('.next') || $('list').firstChild).focus({ preventScroll: true });
 }
