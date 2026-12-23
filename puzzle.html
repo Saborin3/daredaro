@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ダレダロウ パズル</title>
+<meta name="description" content="情報を盗む攻撃に、合う対策を重ねて止めるパズル。時間制限なし。キーボードだけでも、画面読み上げでも遊べる。">
+<style>
+/* 色は 3D版と同じ、色覚に配慮した Okabe-Ito ベース。色だけでなく、文字と形でも分かるようにする */
+:root { color-scheme:light; --ink:#14212b; --yellow:#F0E442; --blue:#0072B2; --red:#b84300; --sea:#0b5d7a; --t:"Hiragino Maru Gothic ProN","BIZ UDPGothic","M PLUS 1p","Hiragino Sans",Meiryo,sans-serif; }
+*,*::before,*::after { box-sizing:border-box; } [hidden] { display:none !important; }
+html,body { height:100%; } body { margin:0; background:var(--sea); color:var(--ink); font:500 17px/1.55 var(--t); -webkit-text-size-adjust:100%; }
+button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; } h1,h2,h3,p { margin:0; } a { color:#00527f; }
+:focus-visible { outline:4px solid var(--ink); outline-offset:2px; box-shadow:0 0 0 8px var(--yellow); }
+kbd { font:800 .78em/1 var(--t); border:2px solid currentColor; border-radius:5px; padding:2px 5px; display:inline-block; }
+.btn { min-height:46px; padding:6px 16px; border:3px solid var(--ink); border-radius:11px; background:#fff; font-weight:800; box-shadow:0 4px 0 var(--ink); text-decoration:none; color:var(--ink); display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.btn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); } .btn.go { background:var(--yellow); } .btn:disabled { background:#dfe6e9; color:#5a6a74; border-color:#7b8b95; box-shadow:none; cursor:default; }
+#probe { position:absolute; top:0; left:0; visibility:hidden; font-size:100px; width:1em; height:1px; overflow:hidden; } .sr { position:absolute; top:0; left:0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* ---- 面をえらぶ ---- */
+#menu { max-width:880px; margin:0 auto; padding:18px 16px 32px; color:#fff; } #menu h1 { font-size:clamp(30px,8vw,54px); line-height:1.15; } #menu h1 small { font-size:.5em; display:inline-block; background:var(--yellow); color:var(--ink); border-radius:8px; padding:0 10px; vertical-align:.25em; } #menu .lead { font-weight:800; margin:6px 0 14px; }
+#list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:12px; } .stg { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; color:var(--ink); border:4px solid var(--ink); border-radius:14px; padding:10px 14px; min-height:74px; } .stg.next { background:var(--yellow); } .stg i { font:900 28px/1 var(--t); width:1.3em; text-align:center; flex:none; } .stg b,.stg small { display:block; line-height:1.4; } .stg small { font-weight:800; font-size:15px; }
+.opt { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
+/* ---- ゲーム:スクロールなしで1画面に入れる ---- */
+body:has(#game:not([hidden])) { background:#0b1a22; }
+#game { height:100dvh; min-height:340px; max-width:1100px; margin:0 auto; padding:8px; display:grid; gap:8px; grid-template:auto minmax(0,1fr) / minmax(0,1.05fr) minmax(0,1fr); }
+#top { grid-column:1/-1; display:flex; gap:8px; align-items:center; background:#fff; border:3px solid var(--ink); border-radius:12px; padding:4px 8px; font-weight:800; white-space:nowrap; min-width:0; } #top .btn { min-height:36px; padding:0 10px; box-shadow:none; font-size:15px; } #lkw { flex:1; min-width:60px; } #lkw div:first-child { display:flex; justify-content:space-between; font-size:14px; line-height:1.3; } #lk { height:12px; border:2px solid var(--ink); border-radius:7px; overflow:hidden; background:#fff; } #lkB { height:100%; width:0; background:repeating-linear-gradient(115deg,#D55E00 0 10px,#b84300 10px 20px); transition:width .3s; } #rest b { font-size:22px; }
+/* 盤面:黒い画面に細い線、攻撃は明るいブロック(コマンドプロンプトとテトリスの感じ) */
+#board { min-height:0; background:#0c0c0c; border:3px solid #8fa1ab; border-radius:6px; padding:4px; display:grid; grid-template:repeat(6,minmax(0,1fr)) / 30px repeat(4,minmax(0,1fr)); gap:3px; } .row { display:contents; }
+.zl { grid-column:1; display:grid; place-items:center; font-weight:900; font-size:var(--zs,14px); line-height:1; background:#0c0c0c; border:2px solid currentColor; border-radius:3px; overflow:hidden; } .zl span { text-align:center; line-height:1.15; } .zl.z0 { color:#6fe3b4; } .zl.z1 { color:#F0E442; } .zl.z2 { color:#ff9d70; } .cell.z0 { background:#0b1511; } .cell.z1 { background:#15140a; } .cell.z2 { background:#1b0f0a; }
+.cell { position:relative; border:1px solid #46545d; border-radius:3px; color:#fff; padding:0; min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; overflow:hidden; } .cell.atk { color:#0c0c0c; border:0; box-shadow:inset 3px 3px 0 rgba(255,255,255,.55),inset -3px -3px 0 rgba(0,0,0,.38); } .cell.k-mail { background:#E69F00; } .cell.k-key { background:#6cc3f2; } .cell.k-dev { background:#2fc495; } .cell.k-out { background:#e49ac3; } .cell.k-two { background:#f1f1f1; } .cell .ic { font-size:var(--ic,20px); line-height:1.1; } .noic .ic { display:none; } .cell b { font-size:var(--fs,16px); line-height:1.06; font-weight:900; } .cell b span { display:block; white-space:nowrap; } .cell.atk.hot { background:#c43a00; color:#fff; } .cell.atk { overflow:visible; } .tag { position:absolute; top:-4px; right:-3px; z-index:2; border:2px solid var(--ink); font-style:normal; font:900 calc(var(--fs,16px)*.8)/1.15 var(--t); min-width:1.2em; background:#fff; color:var(--ink); border-radius:6px; }
+.tag.num { right:auto; left:-3px; background:var(--yellow); } .cell.on { box-shadow:0 0 0 2px #0c0c0c,0 0 0 6px var(--yellow); overflow:visible; z-index:1; } .cell.on:not(.atk) { background:#4a4714; border-color:var(--yellow); } .cell.on.no { box-shadow:0 0 0 2px #0c0c0c; outline:3px dashed #fff; outline-offset:-1px; background:#2b3338; } .cell:focus-visible { outline:none; } .cell.on.no:focus-visible { outline:3px dashed #fff; outline-offset:-1px; }
+#side { min-height:0; min-width:0; display:flex; flex-direction:column; gap:7px; } #hand { display:grid; gap:6px; } .card { display:flex; align-items:center; gap:8px; text-align:left; background:#fff; border:3px solid var(--ink); border-radius:11px; padding:4px 9px; min-height:50px; line-height:1.25; width:100%; } .card[aria-pressed=true] { background:var(--yellow); box-shadow:inset 0 0 0 2px var(--ink); } .card .ic { font-size:22px; } .ct { flex:1; min-width:0; } .ct b,.ct small { display:block; } .ct small { font-size:14px; } .sh { display:grid; grid-auto-rows:11px; gap:2px; flex:none; } .sh i { background:var(--ink); border-radius:2px; }
+#acts { display:flex; flex-wrap:wrap; gap:7px; } #acts .btn { flex:1 1 auto; min-height:44px; padding:2px 10px; font-size:16px; white-space:nowrap; } #put { flex-grow:2 !important; }
+#msg { flex:1 1 60px; min-height:52px; overflow:auto; background:#fff; border:3px solid var(--ink); border-left-width:10px; border-radius:11px; padding:6px 10px; font-size:16px; line-height:1.5; } #msg.more { position:relative; cursor:pointer; overflow:hidden; padding-right:4.9em; } #msg.more::after { content:'くわしく'; position:absolute; bottom:5px; right:6px; background:var(--ink); color:#fff; font-weight:800; font-size:.85em; line-height:1.5; border-radius:7px; padding:0 8px; } .full b { font-size:1.15em; } .full { line-height:1.7; } #msg.ok { background:#e2f5ee; border-left-color:#007a58; } #msg.bad { background:#ffece2; border-left-color:var(--red); }
+@media (max-height:480px) { #game { padding:5px; gap:5px; min-height:310px; } .card { min-height:41px; padding:2px 8px; } .ct b { font-size:15px; } .ct small { font-size:13px; } #hand { gap:4px; } #side { gap:5px; } #acts .btn { min-height:38px; font-size:14px; padding:0 8px; } #msg { font-size:14px; padding:3px 8px; line-height:1.4; }  #board { padding:3px; } #top { padding:2px 6px; } #top .btn { min-height:32px; } }
+@media (max-aspect-ratio:1/1) { #game { grid-template:auto minmax(200px,1fr) auto / minmax(0,1fr); max-width:620px; } #msg { flex:none; height:88px; order:-1; } .kb { display:none; } }
+@media (max-aspect-ratio:1/1) and (max-height:640px) { #game { padding:5px; gap:5px; grid-template-rows:auto minmax(168px,1fr) auto; } #side { gap:5px; } #msg { height:64px; flex:none; padding:2px 8px; line-height:1.35; } #hand { gap:4px; } #hand .card { min-height:39px !important; padding:1px 8px; } .ct b { font-size:15px; } .ct small { font-size:12.5px; } #acts .btn { min-height:38px; padding:0 7px; font-size:14px; } #acts kbd { display:none; } }
+@media (min-width:900px) and (min-height:700px) { .card { min-height:74px; padding:8px 14px; } .ct b { font-size:21px; } .ct small { font-size:17px; } .card .ic { font-size:32px; } #msg { font-size:19px; padding:10px 16px; } #acts .btn { min-height:54px; font-size:18px; } }
+@media (max-width:420px) { #top { gap:5px; padding:3px 5px; } #top .btn { padding:0 7px; font-size:14px; } #rest { font-size:14px; } #rest b { font-size:19px; } #board { grid-template-columns:28px repeat(4,minmax(0,1fr)); } .card .ic,.card kbd { display:none; } #hand .card { min-height:40px; } .ct { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; } .ct b { font-size:17px; } .ct small { font-size:15px; font-weight:800; } #msg { font-size:15px; } }
+@media (hover:none) and (pointer:coarse) { #game kbd { display:none; } }
+/* ---- 小さい窓 ---- */
+dialog { border:4px solid var(--ink); border-radius:16px; padding:18px 20px; width:min(660px,calc(100vw - 20px)); max-height:calc(100dvh - 16px); overflow:auto; background:#fff; color:var(--ink); } dialog::backdrop { background:rgba(4,30,41,.72); } dialog h2 { font-size:25px; line-height:1.3; } dialog h3 { margin-top:12px; font-size:18px; } dialog p,dialog ol { margin:8px 0; } dialog ol { padding-left:1.5em; } #dF { display:flex; flex-wrap:wrap; gap:10px; position:sticky; bottom:-18px; background:#fff; padding:12px 0 16px; margin-bottom:-18px; } #dF:empty { display:none; }
+.gift { background:#fffbd0; border:3px solid var(--ink); border-radius:10px; padding:8px 12px; } .les { list-style:none; padding:0; margin:8px 0; display:grid; gap:8px; } .les li { display:flex; gap:10px; background:#eef4f6; border-radius:10px; padding:7px 11px; } .les .ic { font-size:25px; } .les b,.les small,.fx { display:block; line-height:1.45; } .les small { font-size:15px; } .fx { font-weight:800; color:#00527f; } .big { font-size:38px; font-weight:900; line-height:1.2; } .clue { margin:8px 0; padding:8px 12px 8px 1.8em; background:#fffbd0; border:2px solid var(--ink); border-radius:10px; font-weight:800; } .who { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr)); gap:9px; } .who button { text-align:left; background:#fff; border:3px solid var(--ink); border-radius:11px; padding:8px 11px; } .who b { font-size:19px; } .who span { display:block; font-size:15px; line-height:1.45; } .who button:disabled { background:#dfe6e9; color:#5a6a74; } table { border-collapse:collapse; width:100%; } th,td { border:2px solid #9db4bf; padding:5px 8px; text-align:left; } .small { font-size:15px; }
+@media (max-height:480px) { dialog { padding:10px 14px; } dialog h2 { font-size:19px; } dialog p { margin:4px 0; font-size:15px; } dialog h3 { margin-top:6px; } .clue { margin:4px 0; padding:3px 10px 3px 1.7em; font-size:15px; line-height:1.4; } .who { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } .who button { padding:3px 7px; } .who b { font-size:16px; } .who span { font-size:12.5px; line-height:1.35; } #dF { bottom:-10px; padding:7px 0 9px; margin-bottom:-10px; } #dF .btn { min-height:38px; } }
+@media (max-height:480px) { #acts { gap:4px; } #acts .btn { padding:0 5px; font-size:13px; gap:4px; } #acts kbd { padding:1px 3px; } }
+#eff { display:none; } .tight #eff { display:block; background:#fff; border-radius:8px; padding:1px 8px; font-weight:800; font-size:14px; line-height:1.35; } .tight #hand { grid-template-columns:repeat(3,minmax(0,1fr)); } .tight #hand .card { flex-direction:column; justify-content:center; gap:3px; padding:3px 4px; min-height:44px; text-align:center; } .tight .ct { flex:none; display:block; width:100%; } .tight .ct small,.tight .card .ic,.tight .card kbd { display:none; } .tight .ct b { font-size:14px; line-height:1.15; overflow-wrap:anywhere; } .tight .sh { grid-auto-rows:8px; gap:2px; } .tight #acts { gap:4px; flex-wrap:nowrap; } .tight #acts .btn { padding:0 3px; font-size:13px; min-height:38px; flex:1 1 auto; } .tight #acts kbd { display:none; }
+.tiny #msg { height:58px; min-height:58px; } .tiny #eff { font-size:12px; } .tiny .ct b { font-size:12.5px; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main id="menu">
+  <h1>ダレダロウ <small>パズル</small></h1>
+  <p class="lead">情報をねらう攻撃に、合う対策を重ねて止めよう。時間制限なし。</p>
+  <div id="list"></div>
+  <div class="opt"><button class="btn" id="hlp2" type="button">あそびかた</button><button class="btn" id="hin" type="button"></button><button class="btn" id="snd" type="button"></button><a class="btn" id="to3d" href="./">3D版(対戦もできる)へ</a></div>
+</main>
+<main id="game" hidden>
+  <div id="top"><button class="btn" id="bk" type="button" aria-label="やめて面をえらぶ">◀ <span id="stN"></span></button><div id="lkw"><div><span>漏えい</span><span id="lkN">0%</span></div><div id="lk" role="progressbar" aria-label="漏えい" aria-valuemin="0" aria-valuemax="100"><div id="lkB"></div></div></div><span id="rest"></span><button class="btn" id="hlp" type="button" aria-label="あそびかた">?</button></div>
+  <div id="board" role="grid" aria-label="盤面。4列6段。下が入口、上が持ち出し"></div>
+  <div id="side"><div id="hand" role="group" aria-label="対策"><button class="card" id="h0" type="button"></button><button class="card" id="h1" type="button"></button><button class="card" id="h2" type="button"></button></div><p id="eff" aria-hidden="true"></p>
+    <div id="acts"><button class="btn go" id="put" type="button">置く <kbd>Enter</kbd></button><button class="btn" id="rot" type="button">回す <kbd>R</kbd></button><button class="btn" id="swp" type="button">入れかえ <kbd>X</kbd></button><button class="btn" id="meet" type="button"></button></div>
+    <div id="msg"></div></div>
+</main>
+<dialog id="dlg" aria-labelledby="dT"><h2 id="dT" tabindex="-1"></h2><div id="dB"></div><div id="dF"></div></dialog>
+<span id="probe" aria-hidden="true"></span>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>
+'use strict';
+// ============ ルール(画面とは別。ここだけで動く) ============
+// 攻撃は下の「入口」から、1ターンに1段ずつ上がる。合う対策を重ねると消える。いちばん上から出ると漏えいする
+const COLS = 4, ROWS = 6, ZONES = ['入口', '権限・拡大', '持ち出し'], zoneOf = y => (y >= 4 ? 0 : y >= 2 ? 1 : 2);   // y は上が 0
+const ATK = {   // steps:入口 → 権限・拡大 → 持ち出し で何が起きるか
+  phish: { name: 'フィッシング', col: 'mail', short: '偽メール', two: ['偽', 'メール'], icon: '🎣', steps: ['にせメールのリンクを開く', '偽の画面でパスワードを入れる', 'なりすまされて情報が出る'] },
+  pass: { name: 'パスワードの使い回し', col: 'key', short: '使い回し', two: ['使い', '回し'], icon: '🔑', steps: ['ほかのサイトでパスワードが漏れる', '同じパスワードを試される', '本人として入られる'] },
+  vuln: { name: 'VPN機器の弱点', col: 'dev', short: 'VPN', two: ['VPN'], icon: '🕳️', steps: ['更新していない機器が見つかる', '外から社内に入られる', 'サーバーの情報が出る'] },
+  usb: { name: '落ちていたUSBメモリ', col: 'dev', short: 'USB', two: ['USB'], icon: '🔌', steps: ['USBを拾う', 'PCに挿して感染する', '社内に広がって情報が出る'] },
+  supply: { name: '委託先からの侵入', col: 'out', short: '委託先', two: ['委託', '先'], icon: '🚚', steps: ['仕事をたのむ会社がねらわれる', 'その会社のIDで入られる', '顧客の情報が出る'] },
+  voice: { name: 'AIの声まね電話', col: 'mail', short: '声まね', two: ['声', 'まね'], icon: '🤖', steps: ['社長そっくりの声で電話が来る', '急ぎの頼みを信じる', '名簿やお金を送ってしまう'] },
+  bec: { name: '振込先の変更メール', col: 'mail', short: '振込先', two: ['振込', '先'], icon: '💴', steps: ['取引先のふりをしたメールが来る', '振込先を書きかえる', 'お金を送ってしまう'] },
+  cloud: { name: '共有設定のミス', col: 'out', short: '共有ミス', two: ['共有', 'ミス'], icon: '☁️', steps: ['「だれでも見られる」で共有する', 'リンクが広まる', '知らない人に見られる'] },
+  ransom: { name: 'ランサムウェア', col: 'dev', short: '暗号化', two: ['暗号', '化'], icon: '🔒', steps: ['機器の弱点などから入る', '社内に広がる', 'ファイルが開けなくなり、おどされる'] },
+  // both:2つの対策が両方そろわないと消えない攻撃
+  login: { name: '盗んだパスワードでなりすまし', col: 'two', short: 'なりすまし', two: ['なり', 'すまし'], icon: '🎭', both: ['train', 'mfa'], steps: ['偽の画面でパスワードを盗まれる', '盗んだパスワードで入られる', '本人のふりをして情報を持ち出される'] },
+  dbl: { name: '二重の脅し(ランサムウェア)', col: 'two', short: '二重脅し', two: ['二重', '脅し'], icon: '💣', both: ['backup', 'least'], steps: ['社内に入られる', '情報を盗まれてから、暗号化される', '「元に戻したければ」「公開されたくなければ」と2回おどされる'] },
+  duo: { name: 'メールと声の合わせ技', col: 'two', short: '合わせ技', two: ['合わ', 'せ技'], icon: '🎬', both: ['train', 'call'], steps: ['取引先のふりをしたメールが来る', '社長そっくりの声で「急いで」と電話が来る', '信じてお金を送ってしまう'] },
+};
+const CNT = {   // job:その対策の役目 / why:効いた理由
+  train: { name: 'メール訓練', icon: '🎓', job: 'あやしいメールに気づくための練習', why: { phish: '急がせる文や送り主のちがいに気づき、リンクを開かずに報告できた。', bec: '「振込先が変わった」というメールをうたがえた。', login: '偽の画面に気づく人が増えて、パスワードを盗まれにくくなった。', duo: '最初のメールをうたがえた。' } },
+  mfa: { name: '多要素認証', icon: '📱', job: 'パスワードのほかに、もう1つ確認するしくみ', why: { pass: 'パスワードを知られても、もう1つの確認で止まった。', login: '盗まれたパスワードだけでは、入れなくなった。' } },
+  patch: { name: '更新', icon: '🔧', job: '機器やソフトの弱点をふさぐこと', why: { vuln: '弱点をふさいだので、外から入れなくなった。', ransom: '入口になる弱点をふさいだので、入れなくなった。' } },
+  usb: { name: 'USBの制限', icon: '⛔', job: '決められたUSBしか使えないようにすること', why: { usb: '知らないUSBはPCが受けつけないので、感染しなかった。' } },
+  vendor: { name: '委託先の確認', icon: '🤝', job: '仕事をたのむ会社の、IDや守り方をたしかめること', why: { supply: 'いらないIDを止めてあったので、その会社を通っては入れなかった。' } },
+  call: { name: '折り返し電話', icon: '📞', job: '前から知っている番号にかけ直して、本人かたしかめること', why: { voice: 'かけ直したら、本物の社長はそんな電話をしていなかった。', bec: '取引先にかけ直して、うそのメールだと分かった。', duo: '社長にかけ直して、電話もうそだと分かった。' } },
+  least: { name: '最小権限', icon: '🗝️', job: '見られる人を、必要な人だけにすること', why: { cloud: '必要な人だけに共有し直したので、リンクが広まっても見られない。', supply: '委託先には必要な分しか見せていないので、顧客の情報にとどかなかった。', dbl: '盗める情報が少ないので、「公開するぞ」の被害が小さくなった。' } },
+  backup: { name: 'バックアップ', icon: '📦', job: '大事なファイルの写しを、切り離した所に残すこと', why: { ransom: '切り離した写しから元に戻せたので、おどされても仕事を続けられた。', dbl: '写しから戻せるので、「元に戻したければ」とおどされても困らない。' } },
+  watch: { name: 'ログの監視', icon: '👁️', job: '記録を見て、あやしい動きに早く気づくこと', why: {} },
+};
+const fits = (c, a) => !!CNT[c].why[a], rightFor = a => Object.keys(CNT).filter(c => fits(c, a));
+const need = a => (ATK[a.k].both || []).filter(c => !a.done.includes(c));   // 2つ必要な攻撃の、まだ足りない対策
+const fitA = (c, a) => (ATK[a.k].both ? need(a).includes(c) : fits(c, a.k)), rightA = a => (ATK[a.k].both ? need(a) : rightFor(a.k));
+const reason = (c, a) => c === 'watch' ? `ログの監視で${ATK[a].name}を見つけた。消えないけど、1段もどして1回足止めできる。` : fits(c, a) ? CNT[c].why[a] : `「${CNT[c].name}」は、${CNT[c].job}。${ATK[a].name}には「${rightFor(a).map(x => CNT[x].name).join(ATK[a].both ? '」と「' : '」か「')}」が${ATK[a].both ? '両方いる' : '効く'}。`;
+const S1 = [[[0, 0]]], S2 = [[[0, 0], [1, 0]]], S3 = [[[0, 0], [1, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]]];
+// total:攻撃の数 / start:はじめの数 / sp:1ターンに増える数 / leak:1つ漏れたときの漏えい(%) / inside:内通者さがしがあるか
+const STAGES = [
+  { name: 'メールとパスワード', add: 'まずは基本。攻撃に、合う対策を重ねて消そう。', atk: ['phish', 'pass'], cnt: ['train', 'mfa'], shapes: S1, total: 6, start: 1, sp: 0.6, leak: 25 },
+  { name: '機械とUSB', add: '攻撃と対策が2つずつ増える。', atk: ['vuln', 'usb', 'phish', 'pass'], cnt: ['patch', 'usb', 'train', 'mfa'], fresh: ['vuln', 'usb', 'patch', 'usb'], shapes: S1, total: 8, start: 2, sp: 0.7, leak: 25 },
+  { name: '人をだます', add: '人の「信じる気持ち」をねらう攻撃が来る。', atk: ['voice', 'bec', 'phish', 'usb'], cnt: ['call', 'train', 'usb'], shapes: S1, total: 9, start: 2, sp: 0.8, leak: 25 },
+  { name: '会社の外とのつながり', add: '自分の会社だけ守っても、つながった所から漏れることがある。', atk: ['supply', 'cloud', 'vuln', 'pass'], cnt: ['vendor', 'least', 'patch', 'mfa'], shapes: S1, total: 10, start: 2, sp: 0.85, leak: 25 },
+  { name: 'ランサムウェア', add: '対策が2マスになる。回して、2つ同時に消そう。合わない攻撃にも重なると、その攻撃は1段進む。', atk: ['ransom', 'vuln', 'phish', 'cloud'], cnt: ['backup', 'patch', 'train', 'least'], shapes: S2, total: 12, start: 3, sp: 1.05, leak: 20 },
+  { name: '見つける対策', add: '「ログの監視」は、どの攻撃も消せないけど、1段もどして足止めできる。', atk: ['pass', 'supply', 'usb', 'ransom', 'voice'], cnt: ['watch', 'mfa', 'vendor', 'usb', 'backup', 'patch', 'call'], shapes: S3, total: 13, start: 3, sp: 1.05, leak: 20 },
+  { name: '重ねて守る', add: '1つの対策だけでは止まらない攻撃が来る。数字の「2」がついた攻撃は、ちがう対策を2つ当てると消える。1つ当てると、1回足止めできる。', atk: ['login', 'dbl', 'duo', 'phish', 'vuln'], cnt: ['train', 'mfa', 'backup', 'least', 'call', 'patch'], shapes: S2, total: 10, start: 2, sp: 0.7, leak: 20 },
+  { name: '内通者をさがせ', add: '社内に、わざと情報を流す人がいる。攻撃を2つ止めるごとに手がかりが1つ。3つそろえば、かならず1人にしぼれる。', atk: ['cloud', 'usb', 'pass', 'bec', 'phish'], cnt: ['least', 'usb', 'mfa', 'train', 'call', 'watch'], shapes: S3, total: 13, start: 3, sp: 1.05, leak: 20, inside: true },
+  { name: '監査の日', add: '全部の攻撃が来る。ここまでの総まとめ。', atk: Object.keys(ATK), cnt: Object.keys(CNT), shapes: S3, total: 18, start: 3, sp: 0.97, leak: 20, inside: true },
+  { name: 'おわりなし', add: '漏えいが100%になるまで続く。だんだん増える。自己ベストをめざそう。', atk: Object.keys(ATK), cnt: Object.keys(CNT), shapes: S3, total: Infinity, start: 3, sp: 0.92, leak: 20, inside: true, endless: true },
+];
+const WHO = ['ハル', 'ミナ', 'ソウ', 'ユキ', 'レン', 'カイ'], TRAIT = { 端末: ['ノートPC', 'デスクトップ', 'タブレット'], 飲み物: ['コーヒー', 'お茶', '水'], 席: ['窓ぎわ', '入口の近く', '会議室の前'] };
+const rint = n => Math.floor(Math.random() * n), pick = a => a[rint(a.length)], shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function newCase() {   // 手がかり1つで1人ずつ外せるように作る(3つで必ず1人になる)
+  const names = shuf(WHO).slice(0, 4), keys = shuf(Object.keys(TRAIT)), own = keys.map(k => pick(TRAIT[k]));
+  const p = names.map((name, i) => { const t = {}; keys.forEach((k, j) => { t[k] = i === j + 1 ? own[j] : pick(TRAIT[k].filter(v => v !== own[j])); }); return { name, t, id: i, out: false }; });
+  return { people: shuf(p), clues: shuf(keys.map((k, j) => ({ k, v: own[j], text: `内通者の${k}は「${own[j]}」ではない` }))), n: 0, stops: 0, caught: false };
+}
+const around = c => { const r = c.map(([x, y]) => [-y, x]), a = Math.min(...r.map(v => v[0])), b = Math.min(...r.map(v => v[1])); return r.map(([x, y]) => [x - a, y - b]); };
+const at = (g, x, y) => g.list.find(a => a.x === x && a.y === y), inB = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
+function draw(g, slot) {   // 手札を1枚引く。今いる攻撃に効くものが出やすい。同じ対策は並べない
+  const S = g.S, others = g.hand.filter((_, i) => i !== slot).map(h => h.c), pool = S.cnt.filter(c => !others.includes(c)), hot = pool.filter(c => g.list.some(a => fitA(c, a)));
+  let c = shuf(pool).slice(0, 1).pop(); if (hot.length && Math.random() < 0.65) c = pick(hot);
+  let s = pick(S.shapes); for (let i = rint(4); i > 0; i--) s = around(s); g.hand[slot] = { c, s };
+}
+function useful(g, slot) {   // 効く対策が手札に1枚もないときは、いちばん上の攻撃に効くものに替える(手づまりにしない)
+  if (!g.list.length || g.hand.some(h => g.list.some(a => fitA(h.c, a)))) return;
+  const top = g.list.slice().sort((a, b) => a.y - b.y)[0]; g.hand[slot].c = pick(rightA(top).filter(c => g.S.cnt.includes(c)));
+}
+function spawn(g, n) {
+  for (; n > 0 && g.left > 0; n--) { const free = [...Array(COLS).keys()].filter(x => !at(g, x, ROWS - 1)); if (!free.length) return; const last = g.lastK; let k = pick(g.S.atk); if (k === last) k = pick(g.S.atk); g.lastK = k; g.list.push({ id: ++g.uid, k, x: pick(free), y: ROWS - 1, hold: 0, done: [] }); g.left--; }
+}
+function newGame(i) {
+  const S = STAGES[i], g = { i, S, list: [], hand: [], left: S.total, uid: 0, turn: 1, leak: 0, score: 0, stopped: 0, leaked: 0, wrong: 0, acc: 0, over: '', cs: S.inside ? newCase() : null, caught: 0 };
+  spawn(g, S.start); const n = Math.min(3, S.cnt.length); for (let k = 0; k < n; k++) draw(g, k); useful(g, 0); return g;
+}
+const cover = (h, px, py) => h.s.map(([x, y]) => [px + x, py + y]);
+function canPlace(g, i, px, py) { const c = cover(g.hand[i], px, py); return c.every(([x, y]) => inB(x, y)) && c.some(([x, y]) => at(g, x, y)); }
+function addLeak(g, a, r) { g.list = g.list.filter(b => b !== a); g.leak = Math.min(100, g.leak + g.S.leak); g.leaked++; r.leaks.push(a.k); }
+function place(g, i, px, py) {
+  if (g.over || !canPlace(g, i, px, py)) return null;
+  const h = g.hand[i], hit = cover(h, px, py).map(([x, y]) => at(g, x, y)).filter(Boolean), r = { c: h.c, stop: [], half: [], again: [], bad: [], seen: [], leaks: [], pts: 0, clue: '' };
+  for (const a of hit) if (ATK[a.k].both && fitA(h.c, a) && need(a).length > 1) { a.done.push(h.c); a.hold = 1; a.fresh = 1; r.half.push({ k: a.k, rest: need(a)[0] }); r.pts += 100; }   // 1つめ:半分止めて、1回足止め
+    else if (fitA(h.c, a)) { g.list = g.list.filter(b => b !== a); r.stop.push(a.k); r.pts += [300, 200, 100][zoneOf(a.y)]; }   // 早く止めるほど高い
+  for (const a of hit.filter(a => g.list.includes(a) && !a.fresh).sort((p, q) => h.c === 'watch' ? q.y - p.y : p.y - q.y)) {
+    if (h.c === 'watch') { if (a.y < ROWS - 1 && !at(g, a.x, a.y + 1)) a.y++; a.hold = 1; r.seen.push(a.k); }
+    else if (ATK[a.k].both && a.done.includes(h.c)) r.again.push({ k: a.k, rest: need(a)[0] });   // 同じ対策をもう一度:進みはしないが、効かない
+    else { r.bad.push(a.k); g.wrong++; if (a.y === 0) addLeak(g, a, r); else if (!at(g, a.x, a.y - 1)) a.y--; }   // 合わない対策:1段進む。点は入らない
+  }
+  hit.forEach(a => { delete a.fresh; });
+  if (r.stop.length > 1) r.pts += 100 * (r.stop.length - 1);
+  g.score += r.pts; g.stopped += r.stop.length;
+  if (g.cs && !g.cs.caught) { g.cs.stops += r.stop.length; while (g.cs.n < 3 && g.cs.stops >= (g.cs.n + 1) * 2) { r.clue += (r.clue ? '。' : '') + g.cs.clues[g.cs.n].text; g.cs.n++; } }
+  draw(g, i); turn(g, r, i); return r;
+}
+function swap(g) { if (g.over) return null; const r = { c: '', swap: true, stop: [], half: [], again: [], bad: [], seen: [], leaks: [], pts: 0, clue: '' }; g.hand = g.hand.map(h => ({ c: '', s: h.s })); g.hand.forEach((_, k) => draw(g, k)); turn(g, r, 0); return r; }
+function turn(g, r, slot) {
+  if (g.leak < 100) for (const a of g.list.slice().sort((p, q) => p.y - q.y)) { if (a.hold) { a.hold = 0; continue; } if (a.y === 0) addLeak(g, a, r); else if (!at(g, a.x, a.y - 1)) a.y--; }
+  g.turn++; g.acc += g.S.sp + (g.S.endless ? g.turn * 0.006 : 0); const n = Math.floor(g.acc); g.acc -= n; spawn(g, Math.max(n, g.list.length ? 0 : 1)); useful(g, slot); judge(g);
+}
+function judge(g) { if (g.leak >= 100) g.over = 'lose'; else if (!g.list.length && !g.left) g.over = g.cs && !g.cs.caught ? 'meet' : 'win'; }
+function vote(g, id) {   // 会議。当たれば漏えいが減る。外れたらその人は候補から外れる
+  const cs = g.cs, p = cs.people.find(q => q.id === id); if (p.id === 0) { g.caught++; g.score += 500; g.leak = Math.max(0, g.leak - 20); if (g.S.endless) g.cs = newCase(); else cs.caught = true; if (g.over === 'meet') g.over = 'win'; return true; }
+  p.out = true; g.leak = Math.min(100, g.leak + 15); if (g.leak >= 100) g.over = 'lose'; return false;
+}
+const stars = g => (g.leak === 0 ? 3 : g.leak <= 40 ? 2 : 1);
+
+// ============ 画面 ============
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mem = { get(k, d) { try { const v = localStorage.getItem('daredaro_pz_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('daredaro_pz_' + k, JSON.stringify(v)); } catch (e) {} } };
+{ const o = mem.get('stars', null); if (o && !mem.get('v2', false)) { const n = {}; for (const k in o) n[+k >= 6 ? +k + 1 : k] = o[k]; mem.set('stars', n); } mem.set('v2', true); }   // 面を1つ足したので、前の星の番号をずらす
+let G = null, sel = 0, P = { x: 0, y: 5 }, cells = [], busy = false;
+// ---- 音(その場で作る短い音だけ) ----
+let ac = null;
+function tone(f, t, d, type = 'sine', v = 0.12) { if (!mem.get('snd', true)) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d + 0.02); } catch (e) {} }
+const sfx = { move: () => tone(420, 0, 0.05, 'triangle', 0.06), ok: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.16, 'triangle')), seen: () => [440, 660].forEach((f, i) => tone(f, i * 0.09, 0.15)), bad: () => [230, 170].forEach((f, i) => tone(f, i * 0.12, 0.2, 'square', 0.06)), leak: () => [330, 247, 165].forEach((f, i) => tone(f, i * 0.13, 0.24, 'sawtooth', 0.07)), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3, 'triangle')) };
+// ---- 読み上げ ----
+function say(t) { const e = $('live'); e.textContent = ''; setTimeout(() => { e.textContent = t; }, 60); }
+const placeName = (x, y) => `左から${x + 1}列、下から${ROWS - y}段`;
+const names = l => { const m = {}; l.forEach(k => { m[k] = (m[k] || 0) + 1; }); return Object.entries(m).map(([k, n]) => ATK[k].name + (n > 1 ? `${n}つ` : '')).join('と'); };
+const short = l => [...new Set(l)].map(k => ATK[k].short).join('と');
+const worst = () => G.list.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+const rest = a => (ATK[a.k].both ? `、あと${need(a).length}つ対策がいる${need(a).length === 1 ? `(${CNT[need(a)[0]].name})` : ''}` : '');
+const listText = () => (G.list.length ? `攻撃は${G.list.length}つ。上にあるものから、` + worst().map(a => `${ATK[a.k].name}、${placeName(a.x, a.y)}${a.y === 0 ? '、次で漏れる' : ''}${a.hold ? '、足止め中' : ''}${rest(a)}`).join('。') : '攻撃はない') + `。漏えい${G.leak}%。`;
+const shapeName = s => { const w = Math.max(...s.map(c => c[0])) + 1, h = Math.max(...s.map(c => c[1])) + 1; return s.length === 1 ? '1マス' : h === 1 ? `横${w}マス` : w === 1 ? `たて${h}マス` : 'L字3マス'; };
+const target = c => (c === 'watch' ? 'どの攻撃も1段もどして足止め' : Object.keys(CNT[c].why).filter(a => G.S.atk.includes(a)).map(a => ATK[a].short).join('・') + 'に効く');
+const hint = () => mem.get('hint', true);
+// ---- 盤面 ----
+function build() {
+  const b = $('board'); b.innerHTML = ''; cells = [];
+  for (let y = 0; y < ROWS; y++) { const r = document.createElement('div'); r.setAttribute('role', 'row'); r.className = 'row'; if (y % 2 === 0) { const z = document.createElement('div'); z.className = 'zl z' + zoneOf(y); z.setAttribute('aria-hidden', 'true'); z.style.gridRow = `${y + 1} / span 2`; z.innerHTML = `<span>${['入<br>口', '拡<br>大', '被<br>害'][zoneOf(y)]}</span>`; b.appendChild(z); }
+    for (let x = 0; x < COLS; x++) { const c = document.createElement('button'); c.type = 'button'; c.tabIndex = -1; c.setAttribute('role', 'gridcell'); c.style.gridArea = `${y + 1} / ${x + 2}`; c.onclick = () => tap(x, y); r.appendChild(c); cells.push(c); } b.appendChild(r); }
+}
+// 字の大きさ:マスに入る、いちばん大きい字にする。端末の「文字を大きく」の設定ではみ出さないよう、実際の倍率を測ってから決める
+let fitting = false;
+function fit() {
+  if ($('game').hidden || !cells[0] || fitting) return; fitting = true; const g = $('game'), cramped = () => cells[0].getBoundingClientRect().height < 42 || g.scrollHeight > innerHeight + 1;
+  g.classList.remove('tight', 'tiny'); if (cramped()) { g.classList.add('tight'); if (cramped()) g.classList.add('tiny'); }   // せまいときは、対策を横に並べて盤面を広くする
+  const p = $('probe'), s = p.getBoundingClientRect().width / 100 || 1, r = cells[0].getBoundingClientRect(), w = r.width - 10, h = r.height - 8;
+  const icon = h > 84, fs = Math.max(11, Math.min(34, w / 3.05, (icon ? h * 0.62 : h) / 2.12)), z = $('board').querySelector('.zl').getBoundingClientRect(), st = $('board').style;
+  st.setProperty('--fs', fs / s + 'px'); st.setProperty('--ic', (icon ? h * 0.3 : 0) / s + 'px'); st.setProperty('--zs', Math.min(24, z.width - 8, z.height / 2.5) / s + 'px'); $('board').classList.toggle('noic', !icon);
+  const m = $('msg'); m.classList.toggle('more', m.scrollHeight > m.clientHeight + 4); requestAnimationFrame(() => { fitting = false; });
+}
+new ResizeObserver(fit).observe($('board')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+const now = () => G.hand[sel];
+function clamp() { const s = now().s, w = Math.max(...s.map(c => c[0])), h = Math.max(...s.map(c => c[1])); P.x = Math.max(0, Math.min(COLS - 1 - w, P.x)); P.y = Math.max(0, Math.min(ROWS - 1 - h, P.y)); }
+function aim(x, y) { const [a, b] = now().s[0]; P = { x: x - a, y: y - b }; clamp(); }   // そのマスに重なるように動かす
+const under = () => cover(now(), P.x, P.y);
+function tap(x, y) { if (!G || G.over) return; if (under().some(([a, b]) => a === x && b === y)) return doPlace(); aim(x, y); sfx.move(); paint(); focusB(); sayAim(); }
+function sayAim() { const h = under().map(([x, y]) => at(G, x, y)).filter(Boolean); say((now().s.length > 1 ? `${CNT[now().c].name}、${shapeName(now().s)}。` : '') + (h.length ? h.map(a => `${ATK[a.k].name}、${ZONES[zoneOf(a.y)]}、${placeName(a.x, a.y)}`).join('。') : `空き。${placeName(under()[0][0], under()[0][1])}`)); }
+function focusB() { const [x, y] = under()[0]; cells.forEach(c => { c.tabIndex = -1; }); const c = cells[y * COLS + x]; c.tabIndex = 0; c.focus({ preventScroll: true }); }
+function paint() {
+  const u = under().map(([x, y]) => y * COLS + x), can = canPlace(G, sel, P.x, P.y);
+  cells.forEach((c, i) => {
+    const x = i % COLS, y = Math.floor(i / COLS), a = at(G, x, y), on = u.includes(i);
+    c.className = `cell z${zoneOf(y)}${a ? ' atk k-' + ATK[a.k].col : ''}${a && y === 0 && !a.hold ? ' hot' : ''}${on ? (can ? ' on' : ' on no') : ''}`;
+    const h = a ? `<span class="ic" aria-hidden="true">${ATK[a.k].icon}</span><b>${ATK[a.k].two.map(t => `<span>${t}</span>`).join('')}</b>${a.hold ? '<i class="tag">止</i>' : y === 0 ? '<i class="tag">!</i>' : ''}${ATK[a.k].both ? `<i class="tag num">${need(a).length}</i>` : ''}` : ''; if (c.dataset.h !== h) { c.innerHTML = h; c.dataset.h = h; }
+    c.setAttribute('aria-label', `${placeName(x, y)}、${ZONES[zoneOf(y)]}、${a ? `${ATK[a.k].name}。${ATK[a.k].steps[zoneOf(y)]}${a.hold ? '。足止め中' : y === 0 ? '。次で漏れる' : ''}${rest(a)}` : '空き'}${on ? '、いま選んでいる場所' : ''}`);
+  });
+  G.hand.forEach((h, i) => {
+    const b = $('h' + i), w = Math.max(...h.s.map(c => c[0])) + 1, hh = Math.max(...h.s.map(c => c[1])) + 1; b.setAttribute('aria-pressed', i === sel); b.hidden = false;
+    b.innerHTML = `<kbd>${i + 1}</kbd><span class="ic" aria-hidden="true">${CNT[h.c].icon}</span><span class="ct"><b>${CNT[h.c].name}</b><small>${hint() || h.c === 'watch' ? target(h.c) : CNT[h.c].job}</small></span>${G.S.shapes[0].length > 1 || G.S.shapes.length > 1 ? `<span class="sh" aria-hidden="true" style="grid-template-columns:repeat(${w},11px)">${h.s.map(([x, y]) => `<i style="grid-area:${y + 1}/${x + 1}"></i>`).join('')}</span>` : ''}`;
+    b.setAttribute('aria-label', `${i + 1}番、${CNT[h.c].name}${G.S.shapes === S1 ? '' : '、' + shapeName(h.s)}。${hint() || h.c === 'watch' ? target(h.c) : CNT[h.c].job}`);
+  });
+  for (let i = G.hand.length; i < 3; i++) $('h' + i).hidden = true;
+  $('eff').textContent = `${CNT[now().c].name}:${hint() || now().c === 'watch' ? target(now().c) : CNT[now().c].job}`;
+  $('rot').hidden = G.S.shapes === S1; $('put').disabled = !can;
+  $('lkN').textContent = G.leak + '%'; $('lkB').style.width = G.leak + '%'; $('lk').setAttribute('aria-valuenow', G.leak);
+  $('rest').innerHTML = G.S.endless ? `点 <b>${G.score}</b>` : `残り <b>${G.left + G.list.length}</b>`; $('stN').textContent = G.S.endless ? 'おわりなし' : `${G.i + 1}面`;
+  const m = $('meet'); m.hidden = !G.cs || G.cs.caught; if (G.cs) { m.innerHTML = `会議 ${G.cs.n}/3 <kbd>M</kbd>`; m.setAttribute('aria-label', `会議。手がかり${G.cs.n}つ、全部で3つ`); m.disabled = !G.cs.n; m.classList.toggle('go', G.cs.n === 3); }
+}
+function choose(i) { if (!G || G.over || !G.hand[i]) return; const [x, y] = under()[0]; sel = i; aim(x, y); sfx.move(); paint(); focusB(); say(`${CNT[now().c].name}を選んだ。${G.S.shapes === S1 ? '' : shapeName(now().s) + '。'}${hint() || now().c === 'watch' ? target(now().c) : CNT[now().c].job}`); }
+function rotate() { if (!G || G.over || G.S.shapes === S1) return; const [x, y] = under()[0]; now().s = around(now().s); aim(x, y); sfx.move(); paint(); focusB(); say(`回した。${shapeName(now().s)}`); }
+function nextAtk() { if (!G || G.over || !G.list.length) return; const l = worst(), u = under()[0], i = l.findIndex(a => a.x === u[0] && a.y === u[1]), a = l[(i + 1) % l.length]; aim(a.x, a.y); sfx.move(); paint(); focusB(); sayAim(); }
+function msg(kind, html) { const m = $('msg'); m.className = kind; m.innerHTML = html; m.scrollTop = 0; fit(); }
+function readMsg() { if (G) dlg('結果とくわしい理由', `<div class="full">${$('msg').innerHTML}</div>`, [['とじる', back, 1]], back); }
+function show(r) {
+  const p = [], uniq = l => [...new Set(l)]; let kind = '';
+  if (r.swap) p.push('手札を入れかえた。攻撃は1段進んだ。');
+  if (r.stop.length) { kind = 'ok'; p.push(`<b>○ ${short(r.stop)}を止めた! +${r.pts}</b>`, ...uniq(r.stop).map(a => reason(r.c, a))); }
+  if (r.half.length) { kind = kind || 'ok'; r.half.forEach(h => p.push(`<b>半分OK! ${ATK[h.k].short}は、あと「${CNT[h.rest].name}」</b>`, reason(r.c, h.k) + ` でも、これだけでは足りない。「${CNT[h.rest].name}」も重ねよう。`)); }
+  if (r.again.length) { kind = kind || 'bad'; r.again.forEach(h => p.push(`<b>△ それは、もうやってある</b>`, `${ATK[h.k].short}に足りないのは「${CNT[h.rest].name}」。`)); }
+  if (r.seen.length) { kind = kind || 'ok'; p.push(`<b>◇ ${short(r.seen)}を足止めした</b>`, r.seen.length > 1 ? 'ログの監視は「見つける」対策。消すには、止める対策がいる。' : reason('watch', r.seen[0])); }
+  if (r.bad.length) { kind = kind || 'bad'; p.push(`<b>× ${short(r.bad)}には効かない</b>`, 'その攻撃は1段進んだ。', ...uniq(r.bad).map(a => reason(r.c, a))); }
+  if (r.clue) p.unshift(`<b>手がかり:${r.clue}</b>`);
+  if (r.leaks.length) { kind = 'bad'; p.unshift(`<b>! 漏えい +${r.leaks.length * G.S.leak}%(${short(r.leaks)})</b>`); }
+  if (r.leaks.length) sfx.leak(); else if (r.stop.length) sfx.ok(); else if (r.half.length) sfx.seen(); else if (r.bad.length || r.again.length) sfx.bad(); else if (r.seen.length) sfx.seen(); else sfx.move();
+  msg(kind, p.join('<br>')); say(strip(p.join('。')) + ' ' + listText());
+}
+const strip = h => { const d = document.createElement('div'); d.innerHTML = h.replace(/<br>/g, '。'); return d.textContent.replace(/。+/g, '。'); };
+function doPlace() {
+  if (!G || G.over || busy) return; if (!canPlace(G, sel, P.x, P.y)) { msg('bad', '<b>攻撃に重なる場所に置こう</b><br><kbd>N</kbd>を押すと、次の攻撃に移れる。'); sfx.bad(); say('攻撃に重なる場所に置こう。Nで次の攻撃に移れる'); return; }
+  after(place(G, sel, P.x, P.y));
+}
+function after(r) {
+  if (!r) return; const id = G; busy = true; setTimeout(() => { busy = false; }, 180);   // 連打で2回置かないように
+  if (G.list.length) { const t = worst()[0]; if (!under().some(([x, y]) => at(G, x, y))) aim(t.x, t.y); else clamp(); } else clamp();
+  show(r); paint(); focusB(); if (G.over) setTimeout(() => { if (G === id) ended(); }, 900);
+}
+// ---- 画面の切りかえ・小さい窓 ----
+let onCancel = null, mine = 0;
+function dlg(title, html, btns, cancel) {
+  const d = $('dlg'); $('dT').textContent = title; $('dB').innerHTML = html; const w = $('dF'); w.innerHTML = ''; onCancel = cancel || null;
+  btns.forEach(([t, f, go], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (go ? ' go' : ''); b.innerHTML = t; b.onclick = () => { shut(); f && f(); }; w.appendChild(b); });
+  if (!d.open) d.showModal(); d.scrollTop = 0; (w.querySelector('.go') || w.querySelector('button') || $('dT')).focus({ preventScroll: true });
+}
+const shut = () => { if ($('dlg').open) { mine++; $('dlg').close(); } };
+$('dlg').addEventListener('cancel', e => { e.preventDefault(); if (onCancel) { shut(); onCancel(); } });
+// Esc を続けて押すと、ブラウザが窓をむりやり閉じることがある。そのときは「もどる」と同じにし、閉じてはいけない窓は開き直す
+$('dlg').addEventListener('close', () => { if (mine) { mine--; return; } if ($('dlg').open) return; if (onCancel) onCancel(); else $('dlg').showModal(); });
+const back = () => { if (G && !$('game').hidden) focusB(); };
+const lesson = l => `<ul class="les">${l.map(a => `<li><span class="ic" aria-hidden="true">${ATK[a].icon}</span><div><b>${ATK[a].name}</b><small>${ATK[a].steps.join(' → ')}</small><span class="fx">${ATK[a].both ? '両方いる' : '効く対策'}:${rightFor(a).filter(c => G.S.cnt.includes(c)).map(c => CNT[c].name).join(ATK[a].both ? ' と ' : '、')}</span></div></li>`).join('')}</ul>`;
+function openStage(i) {
+  G = newGame(i); sel = 0; const t = worst()[0]; P = { x: 0, y: 0 }; aim(t.x, t.y); $('menu').hidden = true; $('game').hidden = false; busy = false; paint();
+  msg('', i === 0 ? '<b>合う対策をえらんで「置く」</b><br>黄色い枠に置かれる。' : `<b>${G.S.name}</b><br>攻撃に、合う対策を重ねよう。早く止めるほど点が高い。`);
+  const seen = STAGES.slice(0, i).flatMap(s => s.endless ? [] : s.atk), fresh = G.S.atk.filter(a => !seen.includes(a));
+  dlg(G.S.endless ? 'おわりなし' : `${i + 1}面 ${G.S.name}`, `<p>${G.S.add}</p>${i === 0 ? '<p>攻撃は、1回置くごとに1段上がる。いちばん上から出ると、情報が漏れる。時間制限はないので、ゆっくり考えてOK。</p>' : ''}${fresh.length ? `<h3>${i === 0 ? '出てくる攻撃' : '新しい攻撃'}</h3>${lesson(fresh)}` : ''}`, [['はじめる <kbd>Enter</kbd>', () => { focusB(); say(listText()); }, 1], ['面をえらぶ', toMenu]], toMenu); fit();
+}
+function toMenu() {
+  if (G && G.S.endless && G.score > mem.get('best', 0)) mem.set('best', G.score);   // 途中でやめても、自己ベストは残す
+  G = null; $('game').hidden = true; $('menu').hidden = false; const st = mem.get('stars', {}), nx = STAGES.findIndex((s, i) => !s.endless && !st[i]);
+  $('list').innerHTML = STAGES.map((s, i) => { const n = st[i] || 0, best = mem.get('best', 0); return `<button type="button" class="stg${i === nx ? ' next' : ''}" data-i="${i}" aria-label="${s.endless ? '' : `${i + 1}面、`}${s.name}。${s.endless ? `自己ベスト${best}点` : n ? `星${n}つ` : 'まだクリアしていない'}${i === nx ? '。次はここ' : ''}"><i>${s.endless ? '∞' : i + 1}</i><span><b>${s.name}</b><small>${s.endless ? `自己ベスト ${best}点` : n ? '★'.repeat(n) + '☆'.repeat(3 - n) : i === nx ? '次はここ' : 'まだ'}</small></span></button>`; }).join('');
+  $('list').querySelectorAll('button').forEach(b => { b.onclick = () => openStage(+b.dataset.i); }); $('snd').setAttribute('aria-pressed', mem.get('snd', true)); $('snd').textContent = '音:' + (mem.get('snd', true) ? 'オン' : 'オフ'); $('hin').setAttribute('aria-pressed', hint()); $('hin').textContent = 'ヒント:' + (hint() ? 'オン' : 'オフ(むずかしい)');
+  ($('list').querySelector('.next') || $('list').firstChild).focus({ preventScroll: true });
+}
+// 3D版でもらえる着せ替え(3D版の TITLES と同じ条件)。今回のクリアで、はじめて条件を満たしたものだけ出す
+const has3d = !/claude/.test(location.hostname + (location.ancestorOrigins && location.ancestorOrigins[0] ? location.ancestorOrigins[0] : ''));
+const PRIZE = [['ブロック帽', s => s[0]], ['四色ネクタイ', s => [0, 1, 2, 3].every(i => s[i])], ['ドットサングラス', s => s[6]], ['ブロックタワー', s => [0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => s[i])]];
+const prize = (a, b) => { const l = has3d ? PRIZE.filter(([, f]) => !f(a) && f(b)).map(([n]) => `「${n}」`) : []; return l.length ? `<p class="gift"><b>3D版の着せ替え${l.join('と')}をもらった!</b><br>3D版の「メニュー」→「ロッカー」で着られる。</p>` : ''; };
+function ended() {
+  if (G.over === 'meet') return meeting(true);
+  const i = G.i, S = G.S, win = G.over === 'win', nx = i + 1 < STAGES.length;
+  if (S.endless) { const b = mem.get('best', 0), rec = G.score > b; if (rec) mem.set('best', G.score); sfx.leak(); return dlg(rec ? '自己ベスト!' : 'ここまで!', `<p class="big">${G.score}点</p><p>止めた攻撃 ${G.stopped}個、見つけた内通者 ${G.caught}人、${G.turn}ターン${rec ? '' : `(自己ベスト ${b}点)`}</p>`, [['もう一度', () => openStage(i), 1], ['面をえらぶ', toMenu]], toMenu); }
+  if (win) { const st = mem.get('stars', {}), n = stars(G), old = { ...st }; st[i] = Math.max(st[i] || 0, n); mem.set('stars', st); sfx.win();
+    return dlg('クリア! 会社を守った', `<p class="big" aria-label="星${n}つ">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</p><p>${G.score}点、漏えい ${G.leak}%${n < 3 ? '。漏えい0%なら星3つ' : ''}</p>${prize(old, st)}<h3>ふりかえり</h3>${lesson(S.atk)}`, [...(nx ? [[STAGES[i + 1].endless ? '「おわりなし」へ' : '次の面へ', () => openStage(i + 1), 1]] : []), ['もう一度', () => openStage(i)], ['面をえらぶ', toMenu]], toMenu); }
+  dlg('情報が漏れてしまった', `<p>漏えいが100%になった。止めた攻撃は${G.stopped}個。</p><p>上にある攻撃から先に止めると、守りやすい。どの対策が効くかは、下でたしかめられる。</p>${lesson(S.atk)}`, [['もう一度', () => openStage(i), 1], ['面をえらぶ', toMenu]], toMenu);
+}
+function meeting(end) {
+  const cs = G && G.cs; if (!cs || cs.caught || (!end && (G.over || !cs.n))) return; const cl = cs.clues.slice(0, cs.n), ks = Object.keys(TRAIT);
+  dlg('緊急会議:内通者はだれ?', `<p>${cs.n === 3 ? '手がかりがそろった。1人にしぼれるはず。' : `手がかりは${cs.n}つ。まだ1人にしぼれないかも。`}当たると漏えい−20%、外れると+15%。</p><ul class="clue">${cl.map(c => `<li>${c.text}</li>`).join('') || '<li>手がかりがない</li>'}</ul><div class="who">${cs.people.map(p => `<button type="button" data-p="${p.id}" ${p.out ? 'disabled' : ''}><b>${p.name}${p.out ? '(ちがった)' : ''}</b>${ks.map(k => `<span>${k}:${p.t[k]}</span>`).join('')}</button>`).join('')}</div>`, end ? [] : [['あとにする <kbd>Esc</kbd>', back]], end ? null : back);
+  const bs = $('dB').querySelectorAll('.who button'); bs.forEach(b => { b.onclick = () => { const p = cs.people.find(q => q.id === +b.dataset.p), why = cl.find(c => p.t[c.k] === c.v), hit = vote(G, p.id); shut(); paint();
+    if (hit) { sfx.win(); msg('ok', `<b>○ 正解! 内通者は${p.name}だった。+500点</b><br>見られる情報をしぼり、記録を残しておくと、内部からの持ち出しにも気づきやすい。`); } else { sfx.bad(); msg('bad', `<b>× ${p.name}ではなかった。漏えい +15%</b>${why ? `<br>「${why.text}」と合わない人だった。` : ''}`); }
+    say(strip($('msg').innerHTML)); if (G.over) { const id = G; setTimeout(() => { if (G === id) ended(); }, hit ? 1200 : 1500); } else focusB(); }; });
+  if (end) [...bs].find(b => !b.disabled).focus();
+}
+function help() {
+  if (G && G.over) return;   // 終わったあとは、結果や会議の窓だけを出す
+  const all = Object.keys(ATK);
+  dlg('あそびかた', `<ol><li><b>対策をえらぶ</b>(<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>)</li><li><b>攻撃に重ねる</b>(矢印キー、<kbd>N</kbd>で次の攻撃へ、またはタップ)</li><li><b>置く</b>(<kbd>Enter</kbd>、または同じ所をもう一度タップ)</li></ol><p>1回置くごとに、攻撃は1段上がる。いちばん上から出ると漏えい。合わない対策を重ねると、その攻撃はもう1段進む。数字がついた攻撃は、その数だけ、ちがう対策がいる。</p><p><kbd>R</kbd> 回す / <kbd>X</kbd> 手札を入れかえる(1回分使う) / <kbd>L</kbd> 攻撃を全部読み上げる / <kbd>M</kbd> 会議 / <kbd>H</kbd> あそびかた / <kbd>Esc</kbd> 面をえらぶ</p><h3>攻撃と対策</h3><table><tr><th scope="col">攻撃</th><th scope="col">効く対策</th></tr>${all.map(a => `<tr><th scope="row">${ATK[a].icon} ${ATK[a].name}</th><td>${rightFor(a).map(c => CNT[c].name).join(ATK[a].both ? ' <b>と</b> ' : '、')}</td></tr>`).join('')}</table><p class="small">現実では、1つの対策だけでは足りないことも多く、いくつか重ねて守る。ゲームでは分かりやすく、代表的なものだけにしてある。参考:<a href="https://www.ipa.go.jp/security/10threats/10threats2026.html" target="_blank" rel="noopener">IPA 情報セキュリティ10大脅威 2026</a></p>`, [['とじる', back, 1]], back);
+}
+function quit() { if (!G || G.over) return; dlg('やめる?', '<p>この面は、はじめからになる。</p>', [['つづける', back, 1], ['面をえらぶ', toMenu]], back); }
+const doSwap = () => { if (G && !G.over && !busy) after(swap(G)); };
+[0, 1, 2].forEach(i => { $('h' + i).onclick = () => choose(i); });
+$('put').onclick = doPlace; $('rot').onclick = rotate; $('swp').onclick = doSwap; $('msg').onclick = () => { if ($('msg').classList.contains('more')) readMsg(); }; $('meet').onclick = () => meeting(false); $('hlp').onclick = $('hlp2').onclick = help; $('bk').onclick = quit;
+$('snd').onclick = () => { mem.set('snd', !mem.get('snd', true)); keep('snd'); sfx.ok(); }; $('hin').onclick = () => { mem.set('hint', !hint()); keep('hin'); };
+const keep = id => { toMenu(); $(id).focus(); };
+addEventListener('keydown', e => {
+  if ($('dlg').open || !G || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), t = e.target, onCell = t === document.body || t.classList.contains('cell');
+  const D = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (D) { e.preventDefault(); if (G.over) return; const q = { ...P }; P.x += D[0]; P.y += D[1]; clamp(); if (q.x !== P.x || q.y !== P.y) sfx.move(); paint(); focusB(); return sayAim(); }
+  if (e.repeat) { if (k === 'enter' || k === ' ') e.preventDefault(); return; }
+  if (k >= '1' && k <= '3') { e.preventDefault(); return choose(+k - 1); }
+  if ((k === 'enter' || k === ' ') && onCell) { e.preventDefault(); return doPlace(); }
+  const f = { r: rotate, n: nextAtk, x: doSwap, m: () => meeting(false), h: help, escape: quit, l: () => { say(listText()); msg('', listText()); } }[k]; if (f) { e.preventDefault(); f(); }
+});
+build(); if (!has3d) $('to3d').hidden = true;   // 3D版は、同じ所に index.html があるときだけ
+toMenu();
+const jump = () => { const m = /^#s(\d+)$/.exec(location.hash); if (m && STAGES[m[1] - 1]) { if ($('dlg').open) shut(); openStage(m[1] - 1); history.replaceState(null, '', location.pathname + location.search); } };   // 3D版の「パズル○面で復習」から来たとき
+jump(); addEventListener('hashchange', jump);
+
+</script>
+</body>
+</html>
